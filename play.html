@@ -67,12 +67,12 @@ function draw(){const s=state;if(!s)return;if(s.you==null){v.innerHTML='<div cla
  const c=el('div',{cls:'card'});
  if(s.q)c.append(el('div',{cls:'q'},s.q));
  c.append(el('div',{cls:'status',id:'st'},s.status||''));
- c.append(el('div',{cls:'note',id:'nt'},s.note||''));if(s.input&&s.input.k==='blitz')c.append(el('div',{cls:'status',id:'fb',style:'font-size:22px;color:#ffc21a'},(s.bzLast&&s.bzLast[me]||'Go!')+(s.bzGot?`  ·  You have ${s.bzGot[me]}`:'')));
+ c.append(el('div',{cls:'note',id:'nt'},s.note||''));if(s.input&&(s.input.k==='blitz'||s.input.k==='clue'))c.append(el('div',{cls:'status',id:'fb',style:'font-size:22px;color:#ffc21a'},(s.bzLast&&s.bzLast[me]||(s.input.k==='clue'?'First right answer wins!':'Go!'))+(s.bzGot?`  ·  You have ${s.bzGot[me]}`:'')));
  if(s.buzz)c.append(el('button',{cls:'buzz '+(me===0?'gold':'red'),on:()=>send({t:'buzz'})},'BUZZ'));
  if(s.input){const myTurn=s.input.k!=='fm'||s.fmTurn==null||s.fmTurn===me;
   if(s.input.k==='trivia'&&s.tAns&&s.tAns[me]){c.append(el('div',{cls:'status'},`Locked in: “${s.tAns[me]}”`))}
   if(myTurn&&!(s.input.k==='trivia'&&s.tAns&&s.tAns[me])){const inp=el('input',{placeholder:s.input.ph,autocomplete:'off',autocapitalize:'off',enterkeyhint:'send'});inp.value=draft;inp.addEventListener('input',()=>draft=inp.value);
-   const sub=()=>{const x=inp.value.trim();if(!x)return;draft='';send({t:'text',v:x});inp.value='';if(s.input.k==='blitz')inp.focus()};inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sub()}});
+   const sub=()=>{const x=inp.value.trim();if(!x)return;draft='';send({t:'text',v:x});inp.value='';if(s.input.k==='blitz'||s.input.k==='clue')inp.focus()};inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sub()}});
    c.append(el('div',{cls:'row'},inp,el('button',{cls:'gold',on:sub},s.input.k==='fm'?'Next':s.input.k==='blitz'?'Enter':'Send')));setTimeout(()=>{if(document.activeElement!==inp)inp.focus({preventScroll:true})},50)}
   else if(s.input.k==='fm')c.append(el('div',{cls:'status'},`${s.names[s.fmTurn]} is answering. No help!`))}
  v.append(c);
