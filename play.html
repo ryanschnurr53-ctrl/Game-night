@@ -54,11 +54,11 @@ function connect(){v.innerHTML='<div class="card wait">Connecting to the TV…</
  if(cli){try{cli.end(true)}catch(e){}}
  cli=mqtt.connect(BROKERS[bi]||BROKERS[0],{clientId:'ph-'+pid+'-'+Math.random().toString(36).slice(2,5),reconnectPeriod:2000,connectTimeout:8000});
  const fail=setTimeout(()=>{if(!joined)joinView('Could not reach the game. Make sure the game is open on the TV, then try again.')},12000);
- cli.on('connect',()=>{cli.subscribe('svsd/'+room+'/down',()=>{send({t:'join',name});joined=true;clearTimeout(fail)})});
- cli.on('message',(t,buf)=>{try{const d=JSON.parse(buf.toString());d.you=d.slots&&d.slots[pid]!=null?d.slots[pid]:null;state=d;if(d.you==null&&joined){send({t:'join',name})}draw()}catch(e){}})}
+ cli.on('connect',()=>{cli.subscribe('svsd/'+room+'/down',()=>{send({t:'join',name,hist:JSON.parse(ls.get('ss-hist')||'[]')});joined=true;clearTimeout(fail)})});
+ cli.on('message',(t,buf)=>{try{const d=JSON.parse(buf.toString());if(Array.isArray(d.hist)&&d.hist.length){const old=JSON.parse(ls.get('ss-hist')||'[]');ls.set('ss-hist',JSON.stringify([...new Set([...old,...d.hist])].slice(-6000)))}d.you=d.slots&&d.slots[pid]!=null?d.slots[pid]:null;state=d;if(d.you==null&&joined){send({t:'join',name,hist:JSON.parse(ls.get('ss-hist')||'[]')})}draw()}catch(e){}})}
 let lastSig='';
 function draw(){const s=state;if(!s)return;if(s.you==null){v.innerHTML='<div class="card wait">Joining…</div>';lastSig='';return}const me=s.you;
- const sig=JSON.stringify([s.scr,s.q,s.input&&s.input.k,s.buzz,(s.btns||[]).map(b=>b.l),s.fmTurn,me,s.tAns&&s.tAns[me]!=null]);
+ const sig=JSON.stringify([s.scr,s.q,s.input&&s.input.k,s.input&&s.input.opts,s.buzz,(s.btns||[]).map(b=>b.l),s.fmTurn,me,s.tAns&&s.tAns[me]!=null]);
  if(sig===lastSig){const st=document.getElementById('st'),nt=document.getElementById('nt'),sc=document.getElementById('sc'),fb=document.getElementById('fb');
   if(st)st.textContent=s.status||'';if(nt)nt.textContent=s.note||'';if(sc)sc.textContent=`${s.names[0]} ${s.scores[0]} · ${s.names[1]} ${s.scores[1]}`;
   if(fb&&s.bzLast)fb.textContent=(s.bzLast[me]||'')+(s.bzGot?`  ·  You have ${s.bzGot[me]}`:'');return}
@@ -70,8 +70,9 @@ function draw(){const s=state;if(!s)return;if(s.you==null){v.innerHTML='<div cla
  c.append(el('div',{cls:'note',id:'nt'},s.note||''));if(s.input&&(s.input.k==='blitz'||s.input.k==='clue'))c.append(el('div',{cls:'status',id:'fb',style:'font-size:22px;color:#ffc21a'},(s.bzLast&&s.bzLast[me]||(s.input.k==='clue'?'First right answer wins!':'Go!'))+(s.bzGot?`  ·  You have ${s.bzGot[me]}`:'')));
  if(s.buzz)c.append(el('button',{cls:'buzz '+(me===0?'gold':'red'),on:()=>send({t:'buzz'})},'BUZZ'));
  if(s.input){const myTurn=s.input.k!=='fm'||s.fmTurn==null||s.fmTurn===me;
-  if(s.input.k==='trivia'&&s.tAns&&s.tAns[me]){c.append(el('div',{cls:'status'},`Locked in: “${s.tAns[me]}”`))}
-  if(myTurn&&!(s.input.k==='trivia'&&s.tAns&&s.tAns[me])){const inp=el('input',{placeholder:s.input.ph,autocomplete:'off',autocapitalize:'off',enterkeyhint:'send'});inp.value=draft;inp.addEventListener('input',()=>draft=inp.value);
+  if((s.input.k==='trivia'||s.input.k==='mc')&&s.tAns&&s.tAns[me]){c.append(el('div',{cls:'status',style:'font-size:22px;color:#ffc21a'},`Locked in: “${s.tAns[me]}”`))}
+  else if(s.input.k==='mc'){const g=el('div',{cls:'grid',style:'grid-template-columns:1fr'});s.input.opts.forEach((o,i)=>g.append(el('button',{cls:i%2?'':'gold',style:'text-transform:none;font-size:21px;min-height:62px',on:()=>send({t:'text',v:o})},'ABCD'[i]+'  ·  '+o)));c.append(g)}
+  if(myTurn&&s.input.k!=='mc'&&!(s.input.k==='trivia'&&s.tAns&&s.tAns[me])){const inp=el('input',{placeholder:s.input.ph,autocomplete:'off',autocapitalize:'off',enterkeyhint:'send'});inp.value=draft;inp.addEventListener('input',()=>draft=inp.value);
    const sub=()=>{const x=inp.value.trim();if(!x)return;draft='';send({t:'text',v:x});inp.value='';if(s.input.k==='blitz'||s.input.k==='clue')inp.focus()};inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sub()}});
    c.append(el('div',{cls:'row'},inp,el('button',{cls:'gold',on:sub},s.input.k==='fm'?'Next':s.input.k==='blitz'?'Enter':'Send')));setTimeout(()=>{if(document.activeElement!==inp)inp.focus({preventScroll:true})},50)}
   else if(s.input.k==='fm')c.append(el('div',{cls:'status'},`${s.names[s.fmTurn]} is answering. No help!`))}
