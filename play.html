@@ -7,7 +7,7 @@
 <title>Survey Showdown controller</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow+Condensed:wght@600;800&display=swap" rel="stylesheet">
-<script src="peerjs.min.js"></script>
+<script src="mqtt.min.js"></script>
 <style>
 :root{color-scheme:dark;--gold:#ffc21a;--red:#e8262d}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -38,22 +38,25 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 #091a66}
 <div id="v"></div>
 <script>
 {
-const v=document.getElementById('v'),room=new URLSearchParams(location.search).get('r');
+const v=document.getElementById('v'),Q=new URLSearchParams(location.search),room=Q.get('r'),bi=+(Q.get('b')||0);
+const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,x)=>{try{localStorage.setItem(k,x)}catch(e){}}};
-let name=ls.get('ss-me')||'',conn=null,peer=null,state=null,joined=false,draft='';
+let name=ls.get('ss-me')||'',cli=null,state=null,joined=false,draft='';let pid=ls.get('ss-pid');if(!pid){pid='p'+Math.random().toString(36).slice(2,10);ls.set('ss-pid',pid)}
 const el=(t,p={},...kids)=>{const e=document.createElement(t);Object.entries(p).forEach(([k,x])=>k==='on'?e.addEventListener('click',x):k==='cls'?e.className=x:e.setAttribute(k,x));kids.forEach(k=>e.append(k));return e};
 const vib=()=>{try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}};
-function send(m){if(conn&&conn.open){conn.send(m);vib()}}
+function send(m){if(cli&&cli.connected){cli.publish('svsd/'+room+'/up',JSON.stringify({...m,pid}));vib()}}
 function joinView(msg){v.innerHTML='';const inp=el('input',{placeholder:'Your name',maxlength:'16',autocomplete:'off'});inp.value=name;
  const go=el('button',{cls:'gold',on:()=>{name=inp.value.trim()||'Player';ls.set('ss-me',name);connect()}},'Join the game');
  inp.addEventListener('keydown',e=>{if(e.key==='Enter')go.click()});
  v.append(el('div',{cls:'card'},msg?el('div',{cls:'note'},msg):'',inp,go));if(!room)v.innerHTML='<div class="card wait">Scan the QR code on the TV to join.</div>'}
 function connect(){v.innerHTML='<div class="card wait">Connecting to the TV…</div>';
- if(!window.Peer){joinView('Could not load. Check your connection.');return}
- if(!peer||peer.destroyed){peer=new Peer({debug:0});peer.on('error',e=>{if(!joined)joinView('Could not reach the TV. Is the game open on it? Make sure you are on Wi-Fi.')});}
- const open=()=>{conn=peer.connect(room,{reliable:true});conn.on('open',()=>{joined=true;conn.send({t:'join',name})});conn.on('data',d=>{state=d;draw()});conn.on('close',()=>{joined=false;setTimeout(connect,1500)})};
- if(peer.open)open();else peer.on('open',open)}
-function draw(){const s=state;if(!s)return;const me=s.you;v.innerHTML='';
+ if(!window.mqtt){joinView('Could not load. Check your connection.');return}
+ if(cli){try{cli.end(true)}catch(e){}}
+ cli=mqtt.connect(BROKERS[bi]||BROKERS[0],{clientId:'ph-'+pid+'-'+Math.random().toString(36).slice(2,5),reconnectPeriod:2000,connectTimeout:8000});
+ const fail=setTimeout(()=>{if(!joined)joinView('Could not reach the game. Make sure the game is open on the TV, then try again.')},12000);
+ cli.on('connect',()=>{cli.subscribe('svsd/'+room+'/down',()=>{send({t:'join',name});joined=true;clearTimeout(fail)})});
+ cli.on('message',(t,buf)=>{try{const d=JSON.parse(buf.toString());d.you=d.slots&&d.slots[pid]!=null?d.slots[pid]:null;state=d;if(d.you==null&&joined){send({t:'join',name})}draw()}catch(e){}})}
+function draw(){const s=state;if(!s)return;if(s.you==null){v.innerHTML='<div class="card wait">Joining…</div>';return}const me=s.you;v.innerHTML='';
  v.append(el('div',{cls:'top'},el('span',{},'You: ',el('b',{},s.names[me]||name)),el('span',{},`${s.names[0]} ${s.scores[0]} · ${s.names[1]} ${s.scores[1]}`)));
  const c=el('div',{cls:'card'});
  if(s.q)c.append(el('div',{cls:'q'},s.q));

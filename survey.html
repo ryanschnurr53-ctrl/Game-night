@@ -140,7 +140,7 @@ input{min-height:56px;border-radius:12px;border:0;padding:8px 16px;font-size:cla
 @media(max-width:600px){.names,.finals{grid-template-columns:1fr}.top{grid-template-columns:1fr 1fr}.bank{grid-column:1/-1;order:-1}.board{grid-template-columns:1fr;grid-auto-flow:row}.pod{padding:6px 12px}}
 @media(prefers-reduced-motion:reduce){.tile .in,.frame::before,.xo b,.confetti i{animation:none;transition:none}}
 </style>
-<script src="peerjs.min.js"></script><script src="qrcode.js"></script>
+<script src="mqtt.min.js"></script><script src="qrcode.js"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -804,30 +804,36 @@ function finalView(){const[a,b]=S.scores,w=a===b?-1:a>b?0:1;
  <table class="brk"><thead><tr><th>Round</th><th>${N(0)}</th><th>${N(1)}</th></tr></thead><tbody>${[...(S.log||[]),{l:'Fast Money',d:S.fmPts}].map(r=>`<tr><td>${esc(r.l)}</td><td>${r.d[0]}</td><td>${r.d[1]}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td>${S.scores[0]}</td><td>${S.scores[1]}</td></tr></tbody></table>
  <div class="bar"><button id="ag" class="gold" data-a="again" data-default>Rematch, new questions</button><button id="hm" data-a="home">Change names</button></div></div>`}
 
-/* ---------- phones as controllers (PeerJS / WebRTC) ---------- */
-const NET={on:false,peer:null,conns:new Map(),id:null,url:''};
-function netStart(){if(!window.Peer)return;let id=load('ss-peer');if(!id){id='svsd-'+Math.random().toString(36).slice(2,8);save('ss-peer',id)}
- const peer=new Peer(id,{debug:0});NET.peer=peer;
- peer.on('open',pid=>{NET.on=true;NET.id=pid;NET.url=location.href.replace(/[^/]*([?#].*)?$/,'')+'play.html?r='+pid;render()});
- peer.on('error',e=>{if(e.type==='unavailable-id'){save('ss-peer',null);try{peer.destroy()}catch(x){}setTimeout(netStart,500)}});
- peer.on('disconnected',()=>{try{peer.reconnect()}catch(x){}});
- peer.on('connection',c=>{c.on('data',m=>netMsg(c,m));c.on('close',()=>{NET.conns.delete(c);render()});c.on('open',()=>{NET.conns.set(c,{slot:null,name:''});pushState()})})}
-function netMsg(c,m){const info=NET.conns.get(c)||{};if(!m||typeof m!=='object')return;ac();
+/* ---------- phones as controllers (MQTT over WebSockets: works in any browser) ---------- */
+const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
+const NET={on:false,cli:null,conns:new Map(),id:null,url:'',bi:0,stat:'Connecting…'};
+function netStart(){if(!window.mqtt){NET.stat='Phone play unavailable on this browser';render();return}
+ let id=load('ss-room');if(!id||!/^[a-z0-9]{6}$/.test(id)){id=Math.random().toString(36).slice(2,8).padEnd(6,'x');save('ss-room',id)}NET.id=id;
+ const go=bi=>{NET.bi=bi;NET.url=location.href.replace(/[^/]*([?#].*)?$/,'')+'play.html?r='+id+'&b='+bi;NET.stat='Connecting…';render();
+  let cli;try{cli=mqtt.connect(BROKERS[bi],{clientId:'tv-'+id+'-'+Math.random().toString(36).slice(2,6),reconnectPeriod:2000,connectTimeout:8000})}catch(e){NET.stat='Connection error';render();return}
+  NET.cli=cli;let ok=false;
+  const t=setTimeout(()=>{if(!ok&&bi===0){try{cli.end(true)}catch(e){}go(1)}},9000);
+  cli.on('connect',()=>{ok=true;clearTimeout(t);NET.on=true;NET.stat='Ready';cli.subscribe('svsd/'+id+'/up');render()});
+  cli.on('message',(topic,buf)=>{let m;try{m=JSON.parse(buf.toString())}catch(e){return}if(!m||typeof m.pid!=='string')return;
+   let c=NET.conns.get(m.pid);if(!c){c={slot:null,name:'',pid:m.pid};NET.conns.set(m.pid,c)}netMsg(c,m)});
+  cli.on('error',()=>{NET.stat='Reconnecting…'});cli.on('offline',()=>{NET.on=false;NET.stat='Reconnecting…';render()})};
+ go(0)}
+function netMsg(c,m){const info=c;ac();if(m.t==='hello'){pushState();return}
  if(m.t==='join'){const nm=String(m.name||'').trim().slice(0,16)||'Player';let slot=[0,1].find(i=>(S.names[i]||'').toLowerCase()===nm.toLowerCase());
-  const taken=new Set([...NET.conns.values()].filter(v=>v!==info&&v.slot!=null).map(v=>v.slot));if(slot==null||taken.has(slot))slot=[0,1].find(i=>!taken.has(i));if(slot==null)slot=0;
-  info.slot=slot;info.name=nm;NET.conns.set(c,info);S.names[slot]=nm;try{localStorage.setItem('ss-names',JSON.stringify(S.names))}catch(e){}SFX.buzz();render();return}
+  const taken=new Set([...NET.conns.values()].filter(v=>v!==info&&v.slot!=null&&v.name.toLowerCase()!==nm.toLowerCase()).map(v=>v.slot));if(slot==null||taken.has(slot))slot=[0,1].find(i=>!taken.has(i));if(slot==null)slot=0;
+  info.slot=slot;info.name=nm;S.names[slot]=nm;try{localStorage.setItem('ss-names',JSON.stringify(S.names))}catch(e){}SFX.buzz();render();return}
  const me=info.slot??0;
  if(m.t==='buzz'){act('buzz',{p:me});return}
  if(m.t==='text'){const v=String(m.v||'').slice(0,80);
   if(S.screen==='trivia'&&!S.tRev){(S.tAns=S.tAns||[null,null])[me]=v;render();return}
   const el=document.getElementById('ans')||document.getElementById('fmIn');if(!el)return;el.value=v;act(el.id==='ans'?'check':'fmNext',{});return}
  if(m.t==='act'&&typeof m.a==='string'){if(m.a==='start'){[0,1].forEach(i=>{const el=document.getElementById('n'+i);if(el)el.value=S.names[i]})}act(m.a,m.d||{})}}
-function pushState(){if(!NET.conns.size)return;const skip=new Set(['tile','fs','music','resetHist','home']);
+function pushState(){if(!NET.on||!NET.cli)return;const skip=new Set(['tile','fs','music','resetHist','home']);
  const btns=[...app.querySelectorAll('button[data-a]:not(:disabled)')].filter(b=>!skip.has(b.dataset.a)&&!b.closest('.buzzrow')).map(b=>({a:b.dataset.a,d:{...b.dataset},l:b.textContent.trim().replace(/\s+/g,' ').slice(0,60),g:b.classList.contains('gold'),r:b.classList.contains('redb')}));
  const st=document.querySelector('.status'),q=document.querySelector('.q,.tq,.fmq'),note=document.querySelector('.noteline:not([hidden])');
  let input=null;if(document.getElementById('ans'))input={k:'ans',ph:'Type your answer'};else if(document.getElementById('fmIn'))input={k:'fm',ph:'Fast Money answer'};else if(S.screen==='trivia'&&!S.tRev)input={k:'trivia',ph:'Your trivia answer'};
  const base={scr:S.screen,names:S.names,scores:S.scores||[0,0],q:q?q.textContent.trim():'',status:st?st.textContent.trim():'',note:note?note.textContent.trim():'',btns,input,buzz:S.screen==='round'&&S.phase==='buzz',fmTurn:S.screen==='fm'||S.screen==='fmIntro'?S.fm&&S.fm.order[S.fm.turn]:null,tAns:S.tAns||[null,null]};
- for(const [c,info] of NET.conns){try{c.send({...base,you:info.slot})}catch(e){}}}
+ const slots={};for(const [pid,info] of NET.conns)if(info.slot!=null)slots[pid]=info.slot;try{NET.cli.publish('svsd/'+NET.id+'/down',JSON.stringify({...base,slots}),{retain:true})}catch(e){}}
 function render(){const fid=document.activeElement&&document.activeElement.id;
  const v={setup:setupView,top5:top5View,trivia:triviaView,round:roundView,fmIntro:fmIntroView,fm:fmView,fmJudge:judgeView,final:finalView}[S.screen];
  app.innerHTML=v();
@@ -838,8 +844,8 @@ function render(){const fid=document.activeElement&&document.activeElement.id;
  try{el&&el.focus({preventScroll:S.screen!=='fmJudge'})}catch(e){}
  const fl=app.querySelector('[data-flip]');if(fl)requestAnimationFrame(()=>requestAnimationFrame(()=>fl.classList.add('open')));
  S.flip=-1;if(S.screen!=='setup')save('ss-state',S);syncMusic();fit();
- const jb=document.getElementById('joinbox');if(jb&&NET.on&&window.qrcode){const qr=qrcode(0,'M');qr.addData(NET.url);qr.make();const who=[...NET.conns.values()].filter(v=>v.slot!=null);
-  jb.innerHTML=`<div class="qr">${qr.createSvgTag({cellSize:4,margin:2,scalable:true})}</div><div><b>Scan to play on your phones</b><div class="who">${who.length?who.map(v=>'✓ '+esc(v.name)).join('<br>'):'Scan, type your name, and your phone becomes your controller.'}</div></div>`}
+ const jb=document.getElementById('joinbox');if(jb&&NET.url&&window.qrcode){const qr=qrcode(0,'M');qr.addData(NET.url);qr.make();const who=[...NET.conns.values()].filter(v=>v.slot!=null);
+  jb.innerHTML=`<div class="qr">${qr.createSvgTag({cellSize:4,margin:2,scalable:true})}</div><div><b>Scan to play on your phones</b><div class="who" style="opacity:.7">Room ${esc(NET.id)} · ${esc(NET.stat)}</div><div class="who">${who.length?who.map(v=>'✓ '+esc(v.name)).join('<br>'):'Scan, type your name, and your phone becomes your controller.'}</div></div>`}
  pushState()}
 
 /* input */
