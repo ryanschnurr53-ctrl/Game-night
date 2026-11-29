@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Survey Showdown</title>
+<title>Schnurrville Ultimate Trivia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow+Condensed:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -107,6 +107,8 @@ h1{font:400 clamp(40px,6.5vw,96px)/1 Bungee,sans-serif;margin:0;color:var(--gold
 .mcg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:left}
 .mco{padding:8px 14px;border-radius:12px;background:#ffffff14;font-weight:800;font-size:clamp(17px,1.8vw,26px)}.mco b{color:var(--gold);margin-right:8px;font-family:Bungee}
 .mco small{display:block;font-size:.7em;opacity:.9}.mco.ok{background:#22a06b}.mco.no{background:#a1262c}
+.rec{background:#0006;border-radius:14px;padding:10px 14px;display:grid;gap:8px}.rech{font:400 clamp(16px,1.6vw,22px) Bungee,sans-serif;color:var(--gold);text-align:center}
+.recps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.recp{display:grid;text-align:center;background:#ffffff12;border-radius:10px;padding:6px}.recp b{font-size:clamp(18px,1.8vw,26px)}.recp span{font-size:clamp(13px,1.2vw,17px);opacity:.9}
 .bzgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:52vh;overflow:auto}
 .bzi{padding:6px 10px;border-radius:8px;background:#ffffff14;font-size:clamp(14px,1.3vw,19px);text-align:center}
 .bzi.p0{background:var(--gold);color:#2a1700}.bzi.p1{background:#3b82f6}.bzi.both{background:#22a06b}
@@ -650,8 +652,29 @@ function kstep(step,t,sp){const bar=(step>>4)%4,s=step%16,[r,ch]=TK[bar];
  if(s===0)ch.forEach(m=>mnote(m,t,sp*15.5,'sine',.035));
  const arp=[0,3,6,8,11,14].indexOf(s);if(arp>=0)mnote(ch[arp%3]+12+(arp>2?12:0),t,sp*1.2,'triangle',.08)}
 
-function mtick(){if(!AC)return;const bpm=mus.mode==='pop'?PROG.pop.bpm:mus.mode==='final'?146:mus.mode==='think'?100:134,sp=60/bpm/4;while(mus.next<AC.currentTime+.15){if(mus.mode==='pop')mstep(mus.step,mus.next);else if(mus.mode==='think')kstep(mus.step,mus.next,sp);else tstep(mus.step,mus.next,sp);mus.next+=sp;mus.step++}}
-function syncMusic(){const want=mus.on&&AC&&S.screen!=='fm',mode=S.screen==='final'?'final':S.screen==='trivia'?'think':S.screen==='round'&&cat(S.q)==='pop'?'pop':'main';
+/* sax + horns + EDM fight-song theme (original) */
+const SX={c:[[41,[65,69,72]],[34,[65,70,74]],[36,[64,67,72]],[41,[65,69,72]],[38,[62,65,69]],[34,[65,70,74]],[36,[64,67,72]],[36,[64,67,70]]],
+ m:[[[0,72,2],[2,77,2],[4,81,2],[6,84,4],[12,81,2],[14,84,2]],[[0,82,3],[3,81,1],[4,79,2],[6,77,4],[12,79,2],[14,81,2]],[[0,79,2],[2,81,2],[4,82,2],[6,84,4],[12,86,4]],[[0,84,6],[8,81,2],[10,77,2],[12,72,4]],
+    [[0,74,2],[2,77,2],[4,81,2],[6,86,4],[12,84,2],[14,81,2]],[[0,82,4],[6,81,2],[8,79,4],[12,77,4]],[[0,79,2],[2,79,2],[4,81,2],[6,82,2],[8,84,4],[12,88,4]],[[0,89,6],[8,84,2],[10,81,2],[12,79,2],[14,76,2]]]};
+function sax(m,t,d,v){const f0=mtof(m),g=AC.createGain(),bp=AC.createBiquadFilter(),lfo=AC.createOscillator(),lg=AC.createGain();
+ bp.type='bandpass';bp.frequency.setValueAtTime(900,t);bp.frequency.linearRampToValueAtTime(2200,t+.06);bp.frequency.exponentialRampToValueAtTime(1400,t+Math.max(.1,d));bp.Q.value=1.4;
+ lfo.frequency.value=5.6;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f0*.012,t+Math.min(.25,d*.6));lfo.connect(lg);
+ [['sawtooth',0,1],['square',7,.5]].forEach(([ty,dt,lv])=>{const o=AC.createOscillator(),og=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f0*.97,t);o.frequency.exponentialRampToValueAtTime(f0,t+.05);o.detune.value=dt;lg.connect(o.frequency);og.gain.value=lv;o.connect(og).connect(bp);o.start(t);o.stop(t+d+.12)});
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.035);g.gain.setValueAtTime(v*.85,t+Math.max(.04,d-.05));g.gain.exponentialRampToValueAtTime(.0001,t+d+.1);
+ bp.connect(g).connect(mus.MG);lfo.start(t);lfo.stop(t+d+.12);mnoise(t,.05,v*1.6,2500)}
+function sxStep(step,t,sp){const bar=(step>>4)%8,s=step%16,[r,ch]=SX.c[bar];
+ if(s%4===0){mkick(t)}
+ if(s===4||s===12){mnoise(t,.12,.38,1200);mnoise(t+.01,.1,.3,1600)}
+ if(s%4===2)mnoise(t,.06,.2,6500);
+ if(bar===7&&s>=8)mnoise(t,.06,.07+.05*(s-8),1400);
+ if(bar===0&&s===0&&step>0)mnoise(t,1.2,.24,5000);
+ if(s%2===1||s%4===2){const o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(mtof(r),t);f.type='lowpass';f.frequency.value=380;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.32,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+sp*1.6);o.connect(f).connect(g).connect(mus.MG);o.start(t);o.stop(t+sp*1.8)}
+ if(s===0)mnote(r-12,t,sp*3.5,'sine',.5);
+ if(s===6||s===14||(s===0&&bar%4===0))ch.forEach(m=>brass(m,t,sp*(s===0?2.2:1.1),.026));
+ if(bar===3&&s===14){mnoise(t,.18,.35,900);brass(84,t,sp*1.5,.03)}
+ SX.m[bar].forEach(([st,m,len])=>{if(st===s)sax(m,t,sp*len*.92,.075)})}
+function mtick(){if(!AC)return;const bpm=mus.mode==='pop'?PROG.pop.bpm:mus.mode==='final'?146:mus.mode==='think'?100:mus.mode==='sax'?128:mus.mode==='saxf'?136:134,sp=60/bpm/4;while(mus.next<AC.currentTime+.15){if(mus.mode==='pop')mstep(mus.step,mus.next);else if(mus.mode==='think')kstep(mus.step,mus.next,sp);else if(mus.mode==='sax'||mus.mode==='saxf')sxStep(mus.step,mus.next,sp);else tstep(mus.step,mus.next,sp);mus.next+=sp;mus.step++}}
+function syncMusic(){const want=mus.on&&AC&&S.screen!=='fm',mode=S.screen==='final'?'saxf':S.screen==='trivia'?'think':S.screen==='setup'||S.screen==='fmIntro'?'sax':S.screen==='round'?(cat(S.q)==='adult'?'pop':'sax'):'main';
  if(!want){if(mus.timer){clearInterval(mus.timer);mus.timer=null;if(mus.MG)mus.MG.gain.setTargetAtTime(0,AC.currentTime,.05)}return}
  if(!mus.MG){mus.MG=AC.createGain();mus.MG.connect(AC.destination)}
  if(mode!==mus.mode){mus.mode=mode;mus.step=0}
@@ -783,7 +806,7 @@ function act(a,d){
  if(a==='fmStart'){S.screen='fm';S.fm.idx=0;S.fmEnd=Date.now()+FMT[S.fm.turn]*1000;render();runTimer();SFX.buzz();return}
  if(a==='fmNext'){recordTyped();S.fm.idx++;if(S.fm.idx>=5)endFm();else{SFX.tick();render()}return}
  if(a==='fmPick'){snap();S.fm.picks[cur()][+d.k]=+d.j;return render()}
- if(a==='fmLock'){snap();const p=cur(),t=fmTotal(p);S.fmPts[p]=t;S.scores[p]+=t;S.fm.turn++;SFX.fan();if(S.fm.turn<2){S.screen='fmIntro'}else{S.screen='final';confetti()}return render()}
+ if(a==='fmLock'){snap();const p=cur(),t=fmTotal(p);S.fmPts[p]=t;S.scores[p]+=t;S.fm.turn++;SFX.fan();if(S.fm.turn<2){S.screen='fmIntro'}else{S.screen='final';confetti();recordMatch()}return render()}
 }
 const cur=()=>S.fm.order[S.fm.turn];
 const fmTotal=p=>S.fm.picks[p].reduce((s,j,k)=>s+(j!=null&&j>=0?S.fmSets[p][k][1][j][1]:0),0);
@@ -840,15 +863,15 @@ function triviaView(){const t=S.trivia[S.tp],pts=S.plan[S.round].pts,left=Math.m
  return `${pods()}<div class="card tcard"><div class="tmeta"><span class="chip">${esc(t[2])}</span><span>Trivia · question ${S.tk+1} of 5</span></div><div class="tq">${esc(t[0])}</div>${optsH}
  ${S.tRev?`<div class="tans">${esc(t[1])}</div>`:`<div class="timer ${left<=5?'low':''}" id="ttm" style="font-size:clamp(48px,8vw,110px)">${left>0?left:'Pencils down!'}</div><div class="hint" style="font-size:clamp(16px,1.4vw,22px)">${NET.on?[0,1].map(p=>`${N(p)}: ${(S.tAns||[])[p]?'✓ locked in':'thinking…'}`).join(' · '):'Both of you write your answer on paper. No peeking!'}</div>`}</div>
  <div class="bar">${S.tRev?`<div class="marks">${marks}</div><button id="tn" class="gold" data-a="tNext" data-default>${S.tk<4?'Next question':'Finish round'}</button>`:`<button id="tr" class="gold" data-a="tReveal" data-default style="min-height:64px">Reveal the answer</button>`}${util()}</div>`}
-function setupView(){return `<h1>Survey<br>Showdown</h1>
- <div class="card"><div class="joinbox" id="joinbox"></div><div class="names"><label for="n0">Player one<input id="n0" maxlength="16" value="${N(0)}"></label><label for="n1">Player two<input id="n1" maxlength="16" value="${N(1)}"></label></div>
- <ol class="rules"><li>Seven rounds: Feud, Trivia, Lightning Lists, Clue Race, Top Lists, Hard Trivia (double), Feud (triple), then Fast Money. Feud boards come from 9 fun categories plus optional After Dark.</li><li>Lightning Lists: name as many MLB teams, sodas, planets and more as you can in 30 seconds, both typing on your phones at once. 10 points each.</li><li>Clue Race: clues appear one at a time. First to type the right answer on their phone wins 40, 30, 20 or 10 points depending on the clue. A wrong guess locks you out until the next clue.</li><li>Top Lists: two fact lists, like the 5 most populous states. Take turns naming one item. Each hit is worth 25, and three misses puts you out of that list.</li><li>Feud face-off: ${N(0)} presses LEFT, ${N(1)} presses RIGHT to buzz. Type your answer and hit Survey says. Win control, play or pass, three strikes and the other player can steal.</li><li>Trivia: 5 questions, 30 seconds each (round 4 uses the hard set). You both write your answers on paper, reveal, and tap whoever got it right (20 points each, 40 in round 4).</li><li>Fast Money: 5 rapid survey questions each, 20 and 25 seconds.</li></ol>
+function setupView(){return `<h1>Schnurrville<br><span style="font-size:.62em">Ultimate Trivia</span></h1>
+ <div class="card"><div class="joinbox" id="joinbox"></div>${recordHTML(false)}<div class="names"><label for="n0">Player one<input id="n0" maxlength="16" value="${N(0)}"></label><label for="n1">Player two<input id="n1" maxlength="16" value="${N(1)}"></label></div>
+ <ol class="rules"><li>Seven rounds: Feud, Trivia, Lightning Lists, Clue Race, Top Lists, Hard Trivia (double), Feud (triple), then Fast Money. Feud boards come from 9 fun categories plus optional After Dark.</li><li>Lightning Lists: name as many MLB teams, sodas, planets and more as you can in 30 seconds, both typing on your phones at once. 10 points each.</li><li>Clue Race: clues appear one at a time. First to type the right answer on their phone wins 40, 30, 20 or 10 points depending on the clue. A wrong guess locks you out until the next clue.</li><li>Top Lists: two fact lists, like the 5 most populous states. Take turns naming one item. Each hit is worth 25, and three misses puts you out of that list.</li><li>Feud face-off: ${N(0)} presses LEFT, ${N(1)} presses RIGHT to buzz. Type your answer and hit Survey says. Win control, play or pass, three strikes and the other player can steal.</li><li>Trivia: 5 questions per round, mostly multiple choice on your phones. It reveals the moment you both lock in (20 points each, 40 in the hard round).</li><li>Fast Money: 5 rapid survey questions each, 20 and 25 seconds.</li></ol>
  ${saved?`<button id="rs" data-a="resume" data-default style="min-height:60px">Resume game in progress (${esc(saved.names[0])} ${saved.scores[0]}, ${esc(saved.names[1])} ${saved.scores[1]})</button>`:''}
  <button id="go" class="gold" data-a="start" ${saved?'':'data-default'} style="min-height:72px;font-size:clamp(24px,2.6vw,38px)">${saved?'Start a new game':'Start the show'}</button>
  <div class="bar" style="margin:0"><button id="adt" class="${S.adult?'redb':'ghost'}" data-a="adult">After Dark: ${S.adult?'on':'off'}</button>${mbtn()}<button id="fsb" class="ghost" data-a="fs">Full screen</button><div id="fsn" class="noteline" hidden style="flex:1 1 100%">Full screen is blocked inside this page. Use your browser's own full-screen option (usually in its menu) or zoom out.</div></div>
  <div class="hint">Both phones as remotes: open the Google Home app on each phone, pick the TV, and tap Remote. Arrows + OK to move. Keyboard: A / L to buzz, 1–6 to reveal, X for a strike, U to undo.</div></div>
  <div class="bar" style="margin:0"><a id="allg" href="index.html" class="ghostlink">← All games</a></div>
- <div class="note">Your phones also keep a copy of the played-question history, so nothing repeats even if this TV forgets. Multiple-choice trivia from the Open Trivia Database (opentdb.com), CC BY-SA 4.0.<br>${storeOK?`This TV remembers ${used.size} questions you've played, so they won't repeat until the bank runs out.`:`This browser isn't saving history, so questions can repeat after a refresh.`} <button id="rh" class="ghost" data-a="resetHist" style="min-height:36px;padding:4px 12px;font-size:14px">Reset history</button><br>Version 16 · 109 Feud boards, 1,388 multiple-choice trivia questions, history synced to phones. Point values are estimates, not real survey data. Survey answers and point values are made up for fun. Every new game draws different questions.</div>`}
+ <div class="note">Your phones also keep a copy of the played-question history, so nothing repeats even if this TV forgets. Multiple-choice trivia from the Open Trivia Database (opentdb.com), CC BY-SA 4.0.<br>${storeOK?`This TV remembers ${used.size} questions you've played, so they won't repeat until the bank runs out.`:`This browser isn't saving history, so questions can repeat after a refresh.`} <button id="rh" class="ghost" data-a="resetHist" style="min-height:36px;padding:4px 12px;font-size:14px">Reset history</button><br>Version 17 · sax theme, 109 Feud boards, 1,388 multiple-choice trivia questions. Point values are estimates, not real survey data. Survey answers and point values are made up for fun. Every new game draws different questions.</div>`}
 function fmIntroView(){const p=cur(),t=FMT[S.fm.turn];
  return `${pods()}<h1 style="margin-top:2vh">Fast Money</h1><div class="card" style="text-align:center"><div class="status"><strong>${N(p)}</strong> is up${S.fm.turn===0?' first (trailing player starts)':''}.</div>
  <div style="font-size:clamp(18px,1.7vw,26px);font-weight:500">Five questions, ${t} seconds. Say the first thing that comes to mind and hit Next. Typing your answer is optional; it just helps when it's time to score.</div>
@@ -860,10 +883,19 @@ function judgeView(){const p=cur();
  const rows=S.fmSets[p].map((q,k)=>{const sel=S.fm.picks[p][k],said=S.fm.typed[p][k];
   return `<div class="jrow"><h3>${k+1}. ${esc(q[0])} <span>${sel!=null&&sel>=0?q[1][sel][1]:0}</span></h3>${said?`<div class="said">Said: “${esc(said)}”</div>`:''}<div class="opts">${q[1].map((x,j)=>`<button id="j${k}_${j}" class="${sel===j?'sel':''}" data-a="fmPick" data-k="${k}" data-j="${j}">${esc(x[0])} · ${x[1]}</button>`).join('')}<button id="j${k}_n" class="nope ${sel===-1?'sel':''}" data-a="fmPick" data-k="${k}" data-j="-1">No match</button></div></div>`}).join('');
  return `${pods()}<div class="status">Survey says… <strong>${N(p)}</strong>, tap what matched each answer.</div><div class="judge">${rows}</div><div class="total">${fmTotal(p)} pts</div><div class="bar"><button id="lk" class="gold" data-a="fmLock">Lock it in</button>${util()}</div>`}
+/* ---------- record book: every match, all-time totals ---------- */
+let REC=load('ss-record');if(!REC||!Array.isArray(REC.m))REC={m:[]};
+function recordMatch(){if(S.recorded)return;S.recorded=true;const id=Date.now().toString(36);REC.m.push({id,d:new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}),n:S.names.slice(),s:S.scores.slice()});save('ss-record',REC)}
+function mergeRec(r){if(!r||!Array.isArray(r.m))return;const have=new Set(REC.m.map(x=>x.id));let n=0;r.m.forEach(x=>{if(x&&x.id&&!have.has(x.id)&&Array.isArray(x.n)&&Array.isArray(x.s)){REC.m.push(x);n++}});if(n){REC.m.sort((a,b)=>a.id<b.id?-1:1);save('ss-record',REC)}}
+function allTime(){const P={};REC.m.forEach(x=>x.n.forEach((nm,i)=>{const k=String(nm).toLowerCase(),o=P[k]=P[k]||{name:nm,w:0,g:0,pts:0,best:0};o.g++;o.pts+=+x.s[i]||0;o.best=Math.max(o.best,+x.s[i]||0);if((+x.s[i])>(+x.s[1-i]))o.w++}));return P}
+function recordHTML(full){if(!REC.m.length)return '';const P=allTime(),rows=S.names.map(n=>P[String(n).toLowerCase()]).filter(Boolean);
+ const top=rows.map(o=>`<div class="recp"><b>${esc(o.name)}</b><span>${o.w} win${o.w===1?'':'s'} · ${o.g} played</span><span>${o.pts.toLocaleString()} all-time pts · best ${o.best}</span></div>`).join('');
+ const last=REC.m.slice(full?-8:-3).reverse().map(x=>{const w=+x.s[0]===+x.s[1]?'Tie':esc(x.n[+x.s[0]>+x.s[1]?0:1])+' won';return `<tr><td>${esc(x.d)}</td><td>${esc(x.n[0])} ${x.s[0]}</td><td>${esc(x.n[1])} ${x.s[1]}</td><td>${w}</td></tr>`}).join('');
+ return `<div class="rec"><div class="rech">Schnurrville record book</div><div class="recps">${top}</div><table class="brk"><tbody>${last}</tbody></table></div>`}
 function finalView(){const[a,b]=S.scores,w=a===b?-1:a>b?0:1;
  const box=p=>`<div class="pod ${w===p?'on':''}" style="flex-direction:column;padding:18px"><span class="nm">${N(p)}</span><b>${S.scores[p]}</b><span>Fast Money: ${S.fmPts[p]}</span></div>`;
- return `<h1 style="margin-top:3vh">Survey Showdown</h1><div class="winner">${w<0?"It's a tie!":N(w)+' wins!'}</div><div class="card"><div class="finals">${box(0)}${box(1)}</div>
- <table class="brk"><thead><tr><th>Round</th><th>${N(0)}</th><th>${N(1)}</th></tr></thead><tbody>${[...(S.log||[]),{l:'Fast Money',d:S.fmPts}].map(r=>`<tr><td>${esc(r.l)}</td><td>${r.d[0]}</td><td>${r.d[1]}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td>${S.scores[0]}</td><td>${S.scores[1]}</td></tr></tbody></table>
+ return `<h1 style="margin-top:3vh">Schnurrville Ultimate Trivia</h1><div class="winner">${w<0?"It's a tie!":N(w)+' wins!'}</div><div class="card"><div class="finals">${box(0)}${box(1)}</div>
+ ${recordHTML(true)}<table class="brk"><thead><tr><th>Round</th><th>${N(0)}</th><th>${N(1)}</th></tr></thead><tbody>${[...(S.log||[]),{l:'Fast Money',d:S.fmPts}].map(r=>`<tr><td>${esc(r.l)}</td><td>${r.d[0]}</td><td>${r.d[1]}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td>${S.scores[0]}</td><td>${S.scores[1]}</td></tr></tbody></table>
  <div class="bar"><button id="ag" class="gold" data-a="again" data-default>Rematch, new questions</button><button id="hm" data-a="home">Change names</button></div></div>`}
 
 /* ---------- phones as controllers (MQTT over WebSockets: works in any browser) ---------- */
@@ -884,7 +916,7 @@ const hsh=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))
 function allTexts(){return [...MAIN,...ADULT,...Object.values(FEUDX).flat(),...FM,...FMADULT,...TOP5,...BLITZ,...CLUES,...TRIVIA,...TRIVIA_HARD,...TRIVIA_MORE,...TRIVIA_HARD_MORE,...TRIVIA_V10,...TRIVIA_HARD_V10,...TRIVIA_FR,...OT].map(q=>q[0])}
 function mergeHist(list){if(!Array.isArray(list)||!list.length)return;const H=new Set(list);let n=0;for(const t of allTexts())if(!used.has(t)&&H.has(hsh(t))){used.add(t);n++}if(n)save('ss-used',[...used])}
 function netMsg(c,m){const info=c;ac();if(m.t==='hello'){pushState();return}
- if(m.t==='join'){mergeHist(m.hist);const nm=String(m.name||'').trim().slice(0,16)||'Player';let slot=[0,1].find(i=>(S.names[i]||'').toLowerCase()===nm.toLowerCase());
+ if(m.t==='join'){mergeHist(m.hist);mergeRec(m.rec);const nm=String(m.name||'').trim().slice(0,16)||'Player';let slot=[0,1].find(i=>(S.names[i]||'').toLowerCase()===nm.toLowerCase());
   const taken=new Set([...NET.conns.values()].filter(v=>v!==info&&v.slot!=null&&v.name.toLowerCase()!==nm.toLowerCase()).map(v=>v.slot));if(slot==null||taken.has(slot))slot=[0,1].find(i=>!taken.has(i));if(slot==null)slot=0;
   info.slot=slot;info.name=nm;S.names[slot]=nm;try{localStorage.setItem('ss-names',JSON.stringify(S.names))}catch(e){}SFX.buzz();render();return}
  const me=info.slot??0;
@@ -900,7 +932,7 @@ function pushState(){if(!NET.on||!NET.cli)return;const skip=new Set(['tile','fs'
  const btns=[...app.querySelectorAll('button[data-a]:not(:disabled)')].filter(b=>!skip.has(b.dataset.a)&&!b.closest('.buzzrow')).map(b=>({a:b.dataset.a,d:{...b.dataset},l:b.textContent.trim().replace(/\s+/g,' ').slice(0,60),g:b.classList.contains('gold'),r:b.classList.contains('redb')}));
  const st=document.querySelector('.status'),q=document.querySelector('.q,.tq,.fmq'),note=document.querySelector('.noteline:not([hidden])');
  let input=null;if(document.getElementById('ans'))input={k:'ans',ph:'Type your answer'};else if(document.getElementById('fmIn'))input={k:'fm',ph:'Fast Money answer'};else if(S.screen==='trivia'&&!S.tRev){const t=S.trivia[S.tp];input=t[3]?{k:'mc',opts:t[3]}:{k:'trivia',ph:'Your trivia answer'}}else if(S.screen==='blitz'&&S.bz.phase==='go')input={k:'blitz',ph:'Type one, hit enter, repeat'};else if(S.screen==='clue'&&S.cr.phase==='go')input={k:'clue',ph:'Your guess'};
- const base={hist:['setup','fmIntro','final','trivia'].includes(S.screen)?[...used].map(hsh):undefined,scr:S.screen,names:S.names,scores:S.scores||[0,0],q:q?q.textContent.trim():'',status:st?st.textContent.trim():'',note:note?note.textContent.trim():'',btns,input,buzz:S.screen==='round'&&S.phase==='buzz',fmTurn:S.screen==='fm'||S.screen==='fmIntro'?S.fm&&S.fm.order[S.fm.turn]:null,tAns:S.tAns||[null,null],bzLast:S.screen==='blitz'?S.bz.last:S.screen==='clue'?S.cr.last:null,bzGot:S.screen==='blitz'?S.bz.got.map(g=>g.length):null};
+ const base={rec:['setup','final'].includes(S.screen)?REC:undefined,hist:['setup','fmIntro','final','trivia'].includes(S.screen)?[...used].map(hsh):undefined,scr:S.screen,names:S.names,scores:S.scores||[0,0],q:q?q.textContent.trim():'',status:st?st.textContent.trim():'',note:note?note.textContent.trim():'',btns,input,buzz:S.screen==='round'&&S.phase==='buzz',fmTurn:S.screen==='fm'||S.screen==='fmIntro'?S.fm&&S.fm.order[S.fm.turn]:null,tAns:S.tAns||[null,null],bzLast:S.screen==='blitz'?S.bz.last:S.screen==='clue'?S.cr.last:null,bzGot:S.screen==='blitz'?S.bz.got.map(g=>g.length):null};
  const slots={};for(const [pid,info] of NET.conns)if(info.slot!=null)slots[pid]=info.slot;try{NET.cli.publish('svsd/'+NET.id+'/down',JSON.stringify({...base,slots}),{retain:true})}catch(e){}}
 function render(){const fid=document.activeElement&&document.activeElement.id;
  const v={setup:setupView,clue:clueView,blitz:blitzView,top5:top5View,trivia:triviaView,round:roundView,fmIntro:fmIntroView,fm:fmView,fmJudge:judgeView,final:finalView}[S.screen];

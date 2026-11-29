@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#071451">
-<title>Survey Showdown controller</title>
+<title>Schnurrville Ultimate Trivia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow+Condensed:wght@600;800&display=swap" rel="stylesheet">
 <script src="mqtt.min.js"></script>
@@ -34,7 +34,7 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 #091a66}
 </style>
 </head>
 <body>
-<h1>Survey Showdown</h1>
+<h1>Schnurrville<br>Ultimate Trivia</h1>
 <div id="v"></div>
 <script>
 {
@@ -54,8 +54,8 @@ function connect(){v.innerHTML='<div class="card wait">Connecting to the TV…</
  if(cli){try{cli.end(true)}catch(e){}}
  cli=mqtt.connect(BROKERS[bi]||BROKERS[0],{clientId:'ph-'+pid+'-'+Math.random().toString(36).slice(2,5),reconnectPeriod:2000,connectTimeout:8000});
  const fail=setTimeout(()=>{if(!joined)joinView('Could not reach the game. Make sure the game is open on the TV, then try again.')},12000);
- cli.on('connect',()=>{cli.subscribe('svsd/'+room+'/down',()=>{send({t:'join',name,hist:JSON.parse(ls.get('ss-hist')||'[]')});joined=true;clearTimeout(fail)})});
- cli.on('message',(t,buf)=>{try{const d=JSON.parse(buf.toString());if(Array.isArray(d.hist)&&d.hist.length){const old=JSON.parse(ls.get('ss-hist')||'[]');ls.set('ss-hist',JSON.stringify([...new Set([...old,...d.hist])].slice(-6000)))}d.you=d.slots&&d.slots[pid]!=null?d.slots[pid]:null;state=d;if(d.you==null&&joined){send({t:'join',name,hist:JSON.parse(ls.get('ss-hist')||'[]')})}draw()}catch(e){}})}
+ cli.on('connect',()=>{cli.subscribe('svsd/'+room+'/down',()=>{send({t:'join',name,hist:JSON.parse(ls.get('ss-hist')||'[]'),rec:JSON.parse(ls.get('ss-rec')||'null')});joined=true;clearTimeout(fail)})});
+ cli.on('message',(t,buf)=>{try{const d=JSON.parse(buf.toString());if(Array.isArray(d.hist)&&d.hist.length){const old=JSON.parse(ls.get('ss-hist')||'[]');ls.set('ss-hist',JSON.stringify([...new Set([...old,...d.hist])].slice(-6000)))}d.you=d.slots&&d.slots[pid]!=null?d.slots[pid]:null;state=d;if(d.rec&&Array.isArray(d.rec.m)){const o=JSON.parse(ls.get('ss-rec')||'{"m":[]}');const ids=new Set(o.m.map(x=>x.id));d.rec.m.forEach(x=>{if(!ids.has(x.id))o.m.push(x)});ls.set('ss-rec',JSON.stringify(o))}if(d.you==null&&joined){send({t:'join',name,hist:JSON.parse(ls.get('ss-hist')||'[]'),rec:JSON.parse(ls.get('ss-rec')||'null')})}draw()}catch(e){}})}
 let lastSig='';
 function draw(){const s=state;if(!s)return;if(s.you==null){v.innerHTML='<div class="card wait">Joining…</div>';lastSig='';return}const me=s.you;
  const sig=JSON.stringify([s.scr,s.q,s.input&&s.input.k,s.input&&s.input.opts,s.buzz,(s.btns||[]).map(b=>b.l),s.fmTurn,me,s.tAns&&s.tAns[me]!=null]);
