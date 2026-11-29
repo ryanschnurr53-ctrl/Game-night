@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Survey Showdown</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow+Condensed:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud, warm, Saturday-night game show for two on a couch
+   IDEA: a TV studio set: marquee-lit survey board, podium scores, a host bar
+   PICTURE: the gold-framed answer board itself, flipping tiles, giant red strikes
+   COLOUR and TYPE: cobalt stage, marquee gold, strike red; Bungee titles, Barlow Condensed tiles
+   LAYOUT: podiums across the top, question, board centre, host controls along the bottom */
+:root{color-scheme:dark;--stage:#071451;--stage2:#0d2a9e;--gold:#ffc21a;--gold2:#c98a00;--red:#e8262d;--ink:#f6f3ea;--tile:#1636c4;--tile2:#0a1f86;--glow:#5ad1ff}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:600 clamp(16px,1.5vw,22px)/1.3 "Barlow Condensed",system-ui,sans-serif;overflow-x:clip;
+ background:radial-gradient(60% 50% at 20% 0%,#2b55ff55,transparent 70%),radial-gradient(60% 50% at 80% 0%,#ff2fae33,transparent 70%),radial-gradient(120% 80% at 50% 110%,#000a,transparent 60%),linear-gradient(#0a1c6e,var(--stage));background-attachment:fixed}
+#app{min-height:100vh;transform-origin:top center;display:flex;flex-direction:column;gap:clamp(8px,1.4vh,18px);padding:clamp(10px,2vh,24px) max(3vw,12px);max-width:1500px;margin:0 auto}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:10px 22px;font-weight:800;font-size:clamp(17px,1.6vw,26px);text-transform:uppercase;letter-spacing:.02em;background:linear-gradient(#2a4ae0,#142ea8);box-shadow:0 4px 0 #091a66,inset 0 1px 0 #ffffff40;transition:transform .08s}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #091a66}
+button:focus-visible,input:focus-visible,button:focus,input:focus{outline:6px solid var(--glow);outline-offset:4px;box-shadow:0 0 0 12px #5ad1ff33,0 0 40px #5ad1ffaa;position:relative;z-index:2}
+button:focus{transform:scale(1.05)}.tile:focus{transform:scale(1.03)}
+button:disabled{opacity:.45;cursor:default}
+.gold{background:linear-gradient(#ffd75a,var(--gold) 50%,var(--gold2));color:#2a1700;box-shadow:0 4px 0 #7a5200,inset 0 1px 0 #fff9}
+.redb{background:linear-gradient(#ff5a5f,var(--red) 55%,#a50d13);box-shadow:0 4px 0 #6d0509,inset 0 1px 0 #fff6}
+.ghost{background:#ffffff14;box-shadow:inset 0 0 0 2px #ffffff30}
+h1{font:400 clamp(40px,6.5vw,96px)/1 Bungee,sans-serif;margin:0;color:var(--gold);text-shadow:0 5px 0 #8a4f00,0 0 40px #ffc21a66;text-align:center;text-wrap:balance}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:clamp(8px,1.5vw,24px);align-items:stretch}
+.pod{border-radius:18px;padding:8px 18px;background:linear-gradient(#0f2a9a,#081766);box-shadow:inset 0 0 0 3px #ffffff22;display:flex;justify-content:space-between;align-items:center;gap:10px;transition:box-shadow .3s}
+.pod.on{box-shadow:inset 0 0 0 4px var(--gold),0 0 30px #ffc21a88}
+.pod .nm{font-size:clamp(18px,2vw,32px);font-weight:800;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod b{font:400 clamp(30px,3.6vw,58px)/1 Bungee,sans-serif;color:var(--gold)}
+.bank{text-align:center;border-radius:18px;padding:6px 22px;background:#000a;box-shadow:inset 0 0 0 3px var(--gold)}
+.bank small{display:block;font-size:clamp(13px,1.1vw,17px);text-transform:uppercase;letter-spacing:.08em;color:#ffe9a8}
+.bank b{font:400 clamp(30px,3.6vw,58px)/1 Bungee,sans-serif}
+.q{text-align:center;font-weight:800;font-size:clamp(24px,3vw,48px);line-height:1.1;text-wrap:balance;text-shadow:0 3px 0 #0006}
+.frame{position:relative;padding:clamp(12px,1.6vw,22px);border-radius:26px;background:linear-gradient(var(--gold),var(--gold2));box-shadow:0 18px 40px #0009}
+.frame::before{content:"";position:absolute;inset:6px;border-radius:20px;background:radial-gradient(circle,#fff6c9 0 3px,transparent 4px) 0 0/22px 22px;opacity:.85;animation:bulbs 1.2s steps(2) infinite;pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;padding:4px}
+@keyframes bulbs{50%{background-position:11px 0}}
+.board{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;gap:clamp(6px,.9vw,12px);background:#050c33;border-radius:14px;padding:clamp(6px,.9vw,12px)}
+.tile{perspective:900px;min-height:clamp(54px,9vh,96px);padding:0;background:none;box-shadow:none;border-radius:10px}
+.tile .in{position:relative;display:block;width:100%;height:100%;transition:transform .55s cubic-bezier(.3,1.4,.5,1);transform-style:preserve-3d}
+.tile.open .in{transform:rotateX(180deg)}
+.face,.back{position:absolute;inset:0;border-radius:10px;backface-visibility:hidden;display:flex;align-items:center}
+.face{justify-content:center;background:linear-gradient(var(--tile),var(--tile2));box-shadow:inset 0 0 0 2px #6f8dff66}
+.face span{font:400 clamp(24px,2.8vw,44px)/1 Bungee,sans-serif;width:2.1em;height:1.45em;display:grid;place-items:center;border-radius:50%;background:radial-gradient(#0a1f86,#050f4a);color:var(--gold);box-shadow:0 0 0 3px var(--gold)}
+.back{transform:rotateX(180deg);background:linear-gradient(#3b62ff,#1534c0);justify-content:space-between;padding-left:18px;box-shadow:inset 0 0 0 2px #b9c8ff88}
+.back em{font-style:normal;font-weight:800;font-size:clamp(20px,2.3vw,38px);text-transform:uppercase;text-align:left;line-height:1;text-shadow:0 2px 0 #0008}
+.back i{font:400 clamp(22px,2.6vw,42px)/1 Bungee,sans-serif;font-style:normal;align-self:stretch;display:grid;place-items:center;min-width:2.4em;background:#0a1f86;border-radius:0 10px 10px 0;color:var(--gold)}
+.pop .face{background:linear-gradient(#d4259c,#7c0b5e);box-shadow:inset 0 0 0 2px #ff9ad966}
+.pop .face span{background:radial-gradient(#7c0b5e,#45032f)}
+.pop .back{background:linear-gradient(#ff5cc0,#c71f90);box-shadow:inset 0 0 0 2px #ffd0ee88}
+.pop .back i{background:#7c0b5e}
+.geo .face{background:linear-gradient(#0f9a8f,#075a63);box-shadow:inset 0 0 0 2px #7fe3d966}
+.geo .face span{background:radial-gradient(#075a63,#033238)}
+.geo .back{background:linear-gradient(#2cc4b4,#0c8a80)}.geo .back i{background:#075a63}
+.frame.geo{background:linear-gradient(#7fe3d9,#119c90)}
+.yr .face{background:linear-gradient(#7a35e0,#3d1394);box-shadow:inset 0 0 0 2px #c5a6ff66}
+.yr .face span{background:radial-gradient(#3d1394,#1f0752)}
+.yr .back{background:linear-gradient(#9b62ff,#6a2bd6)}.yr .back i{background:#3d1394}
+.frame.yr{background:linear-gradient(#ffd75a,#c98a00 45%,#9b62ff)}
+.tv .face{background:linear-gradient(#d0303f,#7a0c18);box-shadow:inset 0 0 0 2px #ffffff44}.tv .face span{background:radial-gradient(#7a0c18,#1a0804)}.tv .back{background:linear-gradient(#ff8a8a,#d0303f)}.tv .back i{background:#7a0c18}.frame.tv{background:linear-gradient(#ff8a8a,#d0303f)}
+.sp .face{background:linear-gradient(#e8731f,#8a3a06);box-shadow:inset 0 0 0 2px #ffffff44}.sp .face span{background:radial-gradient(#8a3a06,#1a0804)}.sp .back{background:linear-gradient(#ffb26b,#e8731f)}.sp .back i{background:#8a3a06}.frame.sp{background:linear-gradient(#ffb26b,#e8731f)}
+.food .face{background:linear-gradient(#c2410c,#6b1d04);box-shadow:inset 0 0 0 2px #ffffff44}.food .face span{background:radial-gradient(#6b1d04,#1a0804)}.food .back{background:linear-gradient(#fdba74,#c2410c)}.food .back i{background:#6b1d04}.frame.food{background:linear-gradient(#fdba74,#c2410c)}
+.ani .face{background:linear-gradient(#3f8f3a,#1c4d1a);box-shadow:inset 0 0 0 2px #ffffff44}.ani .face span{background:radial-gradient(#1c4d1a,#1a0804)}.ani .back{background:linear-gradient(#a3d977,#3f8f3a)}.ani .back i{background:#1c4d1a}.frame.ani{background:linear-gradient(#a3d977,#3f8f3a)}
+.cty .face{background:linear-gradient(#a0632d,#4e2a0c);box-shadow:inset 0 0 0 2px #ffffff44}.cty .face span{background:radial-gradient(#4e2a0c,#0a0505)}.cty .back{background:linear-gradient(#a0632d,#4e2a0c)}.cty .back i{background:#0008}.frame.cty{background:linear-gradient(#e9b47a,#a0632d)}
+.base .face{background:linear-gradient(#1f4fa8,#0b2257);box-shadow:inset 0 0 0 2px #ffffff44}.base .face span{background:radial-gradient(#0b2257,#0a0505)}.base .back{background:linear-gradient(#1f4fa8,#0b2257)}.base .back i{background:#0008}.frame.base{background:linear-gradient(#e8ecf5,#1f4fa8)}
+.cfb .face{background:linear-gradient(#8a1c2b,#3d0710);box-shadow:inset 0 0 0 2px #ffffff44}.cfb .face span{background:radial-gradient(#3d0710,#0a0505)}.cfb .back{background:linear-gradient(#8a1c2b,#3d0710)}.cfb .back i{background:#0008}.frame.cfb{background:linear-gradient(#d9a441,#8a1c2b)}
+.pol .face{background:linear-gradient(#2d3e8c,#a51d2d);box-shadow:inset 0 0 0 2px #ffffff44}.pol .face span{background:radial-gradient(#a51d2d,#0a0505)}.pol .back{background:linear-gradient(#2d3e8c,#a51d2d)}.pol .back i{background:#0008}.frame.pol{background:linear-gradient(#f2f2f2,#2d3e8c)}
+.sci .face{background:linear-gradient(#0d7fa3,#063a52);box-shadow:inset 0 0 0 2px #ffffff44}.sci .face span{background:radial-gradient(#063a52,#0a0505)}.sci .back{background:linear-gradient(#0d7fa3,#063a52)}.sci .back i{background:#0008}.frame.sci{background:linear-gradient(#7fdcff,#0d7fa3)}
+.fr .face{background:linear-gradient(#7b3fb0,#3a145e);box-shadow:inset 0 0 0 2px #ffffff44}.fr .face span{background:radial-gradient(#3a145e,#12041f)}.fr .back{background:linear-gradient(#9a5fd0,#5b2a88)}.fr .back i{background:#0008}.frame.fr{background:linear-gradient(#ffe066,#e5484d 50%,#3b82f6)}
+.adult .face{background:linear-gradient(#2a0d2e,#12041a);box-shadow:inset 0 0 0 2px #ff4fb866}.adult .face span{background:radial-gradient(#3a0d3e,#12041a);color:#ff7ac8;box-shadow:0 0 0 3px #ff4fb8}.adult .back{background:linear-gradient(#c2187a,#6d0b45)}.adult .back i{background:#2a0d2e;color:#ffb3dd}.frame.adult{background:linear-gradient(#ff4fb8,#7a1ea8)}
+.frame.pop{background:linear-gradient(#ff9ad9,#e0379f)}
+.tile.ghosted .back{filter:saturate(.35) brightness(.8)}
+.tile.blank{opacity:.35;pointer-events:none}
+.tile.blank .face span{display:none}
+.strikes{display:flex;justify-content:center;gap:10px;min-height:44px}
+.xm{font:400 34px/1 Bungee,sans-serif;color:var(--red);width:52px;height:44px;display:grid;place-items:center;border:3px solid var(--red);border-radius:8px;background:#2a0004;text-shadow:0 0 12px #ff000088}
+.status{text-align:center;font-size:clamp(20px,2.2vw,34px);font-weight:700;min-height:1.4em;text-wrap:balance}
+.status strong{color:var(--gold)}
+.tcard{text-align:center;gap:20px;max-width:1100px}
+.tmeta{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;align-items:center;font-size:clamp(16px,1.4vw,22px);color:#ffe9a8;text-transform:uppercase;letter-spacing:.04em}
+.chip{background:var(--gold);color:#2a1700;border-radius:999px;padding:4px 14px;font-weight:800}
+.tq{font-weight:800;font-size:clamp(30px,4.2vw,64px);line-height:1.1;text-wrap:balance}
+.tans{font:400 clamp(30px,4.5vw,68px)/1.1 Bungee,sans-serif;color:var(--gold);text-shadow:0 5px 0 #8a4f00;text-wrap:balance;animation:pop2 .5s ease-out}
+@keyframes pop2{from{transform:scale(.6);opacity:0}}
+.marks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;flex:1 1 100%;max-width:760px}
+.mark{min-height:80px;font-size:clamp(22px,2.4vw,34px)}.mark small{display:block;font-size:clamp(14px,1.2vw,18px);opacity:.9}
+.ss{position:fixed;inset:0;display:none;place-items:center;z-index:8;background:#000a;font:400 clamp(40px,7vw,110px)/1 Bungee,sans-serif;color:var(--gold);text-shadow:0 6px 0 #8a4f00,0 0 50px #ffc21a88;text-align:center;padding:20px}
+.ss.show{display:grid;animation:pop2 .3s ease-out}
+.xrow{display:inline-flex;gap:8px;align-items:center;margin:0 18px}.xrow b{font-size:clamp(16px,1.5vw,22px)}.ghostx{opacity:.25}
+.brk{width:100%;border-collapse:collapse;font-size:clamp(16px,1.4vw,21px)}.brk th,.brk td{padding:6px 10px;border-bottom:1px solid #ffffff22;text-align:right}.brk th:first-child,.brk td:first-child{text-align:left}.brk .tot td{font-weight:800;color:var(--gold);border-bottom:0}
+.ghostlink{display:inline-grid;place-items:center;min-height:44px;padding:8px 20px;border-radius:14px;background:#ffffff14;box-shadow:inset 0 0 0 2px #ffffff30;color:inherit;text-decoration:none;font-weight:800;text-transform:uppercase}
+.ghostlink:focus{outline:6px solid var(--glow);outline-offset:4px}
+.joinbox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;background:#fff1;border-radius:16px;padding:12px}.joinbox:empty{display:none}
+.joinbox .qr{background:#fff;border-radius:12px;padding:6px;width:clamp(120px,15vw,190px)}.joinbox .qr svg{display:block;width:100%;height:auto}
+.joinbox b{font:400 clamp(20px,2.2vw,32px)/1.1 Bungee,sans-serif;color:var(--gold)}.joinbox .who{font-size:clamp(16px,1.5vw,22px);margin-top:6px}
+.netpill{position:fixed;right:10px;bottom:8px;z-index:9;font-size:13px;background:#0009;padding:3px 10px;border-radius:999px;opacity:.8}
+.ansrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;max-width:820px;width:100%;margin:0 auto}
+.noteline{text-align:center;color:#ffb3b6;font-weight:700;font-size:clamp(17px,1.6vw,24px)}
+.bar{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:auto;padding-top:6px}
+.buzzrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,3vw,48px)}
+.buzz{min-height:clamp(90px,16vh,170px);border-radius:999px;font:400 clamp(24px,3vw,46px)/1.05 Bungee,sans-serif;text-transform:uppercase}
+.buzz small{display:block;font:700 clamp(14px,1.2vw,18px) "Barlow Condensed";opacity:.85;margin-top:6px}
+.hint{text-align:center;font-size:clamp(14px,1.1vw,17px);opacity:.75;font-weight:500}
+.xo{position:fixed;inset:0;display:none;place-items:center;pointer-events:none;z-index:9;background:#0005}
+.xo.show{display:grid}
+.xo div{display:flex;gap:3vw}
+.xo b{font:400 min(30vw,40vh)/1 Bungee,sans-serif;color:var(--red);text-shadow:0 0 50px #ff0000,0 10px 0 #5a0005;animation:pop .9s ease-out}
+@keyframes pop{0%{transform:scale(2.2);opacity:0}25%{transform:scale(1);opacity:1}80%{opacity:1}100%{opacity:0}}
+.card{max-width:780px;margin:0 auto;width:100%;background:#0009;border-radius:24px;padding:clamp(18px,3vw,36px);box-shadow:inset 0 0 0 3px #ffc21a88;display:grid;gap:16px}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+label{display:grid;gap:6px;font-size:18px;text-transform:uppercase;letter-spacing:.04em;color:#ffe9a8}
+input{min-height:56px;border-radius:12px;border:0;padding:8px 16px;font-size:clamp(20px,2vw,28px);font-weight:700;background:#fff;color:#0a1450}
+.rules{margin:0;padding-left:1.2em;font-weight:500;font-size:clamp(16px,1.3vw,20px)}
+.rules li{margin:4px 0}
+.timer{font:400 clamp(70px,13vw,190px)/1 Bungee,sans-serif;text-align:center;color:var(--gold);text-shadow:0 8px 0 #8a4f00}
+.timer.low{color:var(--red);text-shadow:0 8px 0 #5a0005}
+.fmq{text-align:center;font-size:clamp(28px,4vw,64px);font-weight:800;line-height:1.1;text-wrap:balance}
+.judge{display:grid;gap:12px}
+.jrow{background:#0008;border-radius:16px;padding:12px 16px;display:grid;gap:8px}
+.jrow h3{margin:0;font-size:clamp(19px,1.8vw,28px);display:flex;justify-content:space-between;gap:12px}
+.jrow h3 span{color:var(--gold);white-space:nowrap}
+.said{font-weight:500;opacity:.85}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{min-height:44px;font-size:clamp(15px,1.3vw,20px);padding:6px 14px}
+.opts button.sel{background:linear-gradient(#ffd75a,var(--gold) 50%,var(--gold2));color:#2a1700}
+.opts button.nope.sel{background:linear-gradient(#ff5a5f,var(--red));color:#fff}
+.total{font:400 clamp(36px,5vw,72px)/1 Bungee,sans-serif;text-align:center;color:var(--gold)}
+.winner{font:400 clamp(44px,8vw,120px)/1 Bungee,sans-serif;text-align:center;color:var(--gold);text-shadow:0 6px 0 #8a4f00,0 0 60px #ffc21a99;text-wrap:balance}
+.finals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.confetti i{position:absolute;top:-20px;width:12px;height:18px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.note{font-size:13px;opacity:.6;text-align:center;font-weight:500}
+@media(max-width:600px){.names,.finals{grid-template-columns:1fr}.top{grid-template-columns:1fr 1fr}.bank{grid-column:1/-1;order:-1}.board{grid-template-columns:1fr;grid-auto-flow:row}.pod{padding:6px 12px}}
+@media(prefers-reduced-motion:reduce){.tile .in,.frame::before,.xo b,.confetti i{animation:none;transition:none}}
+</style>
+<script src="peerjs.min.js"></script><script src="qrcode.js"></script>
+</head>
+<body>
+<div id="app"></div>
+<div id="xo" class="xo"><div></div></div>
+<div id="ss" class="ss"></div>
+<div id="cf" class="confetti"></div>
+<script>
+{
+const MAIN=[["Name something people do the minute they get home from work",[["Take off shoes",34],["Change clothes",22],["Eat a snack",15],["Sit on the couch",10],["Check the mail",7],["Kiss their spouse",5]]],["Name a reason you might be late for work",[["Traffic",46],["Overslept",28],["Car trouble",9],["The kids",6],["Weather",4]]],["We asked 100 wives: Name something your husband does that drives you crazy",[["Snoring",29],["Clothes on the floor",22],["Doesn't listen",16],["Leaves the seat up",12],["Video games",8],["Hogs the remote",5]]],["We asked 100 husbands: Name something your wife takes forever doing",[["Getting ready",52],["Shopping",21],["Her hair",9],["Makeup",7],["Talking on the phone",5]]],["Name something you'd find on the floor of a car",[["Fast food wrappers",31],["French fries",18],["Trash",15],["Water bottles",12],["Loose change",9],["Receipts",5]]],["Name something people do in the shower besides wash",[["Sing",48],["Think",17],["Pee",13],["Cry",7],["Shave",6]]],["Besides the bathroom, name a room people hide in to get away from their family",[["Bedroom",41],["Garage",22],["Closet",14],["Kitchen",6],["Basement",5],["Laundry room",4]]],["Name an excuse people use to get out of plans",[["I'm sick",45],["Have to work",22],["Too tired",9],["Family emergency",8],["Car trouble",6],["No babysitter",3]]],["Name something people do when they can't fall asleep",[["Watch TV",30],["Scroll on their phone",25],["Count sheep",16],["Read",11],["Get a snack",7],["Take something",4]]],["Name something you can never find when you need it",[["Keys",44],["The remote",18],["Phone",12],["Wallet",8],["Glasses",7],["Scissors",5]]],["Name something people do while stopped at a red light",[["Check their phone",40],["Sing",14],["Pick their nose",12],["Stare at other drivers",9],["Fix hair or makeup",8],["Change the song",6]]],["Name a chore kids get paid to do",[["Take out the trash",26],["Mow the lawn",25],["Wash dishes",17],["Clean their room",13],["Wash the car",8],["Walk the dog",4]]],["On a scale of 1 to 10, how nervous are people on a first date?",[["7",30],["5",22],["8",16],["10",12],["6",9],["3",4]]],["Name something you'd hate to find in your food at a restaurant",[["Hair",62],["Bug",21],["Fingernail",6],["Band-Aid",4],["Glass",3]]],["Name something you see at every kid's birthday party",[["Cake",42],["Balloons",23],["Presents",12],["Candles",7],["Screaming kids",6],["Party hats",4]]],["Name the first thing you do when you wake up",[["Check my phone",31],["Go to the bathroom",28],["Brush teeth",13],["Make coffee",11],["Stretch",6],["Hit snooze",4]]],["Name something people splurge on",[["Clothes",30],["Shoes",20],["Vacation",17],["Eating out",12],["Car",9],["Electronics",5]]],["Name a reason you'd call your mom",[["Just to say hi",30],["Need advice",20],["Need money",18],["Her birthday",11],["Need a recipe",8],["Bad news",4]]],["Name something you'd find at a backyard barbecue",[["Hamburgers",35],["Hot dogs",26],["Grill",12],["Beer",10],["Lawn chairs",6],["Flies",4]]],["Name something people do on a plane to pass the time",[["Sleep",38],["Watch movies",22],["Read",14],["Listen to music",10],["Eat",5],["Talk to their neighbor",3]]],["Name something a neighbor might borrow",[["Sugar",45],["Lawn mower",16],["Ladder",12],["Tools",10],["Eggs",8],["Flour",4]]],["Name something people are nervous to do alone",[["Walk at night",25],["Go to the movies",20],["Eat at a restaurant",18],["Travel",12],["Sleep in the dark",10],["Go to a party",6]]],["Name something you do before leaving on vacation",[["Pack",40],["Lock the doors",18],["Stop the mail",12],["Find a pet sitter",10],["Water the plants",7],["Clean the house",6]]],["Name something that comes with a kid's meal",[["Toy",45],["Fries",25],["Drink",12],["Apple slices",7],["Chicken nuggets",6]]],["Name something that makes a grown man cry",[["Sad movie",30],["His team losing",22],["Pet dying",18],["Wedding",10],["Onions",8],["Taxes",3]]],["Name something people forget to bring to the beach",[["Sunscreen",48],["Towel",20],["Sunglasses",11],["Water",8],["Snacks",5]]],["We asked 100 women: Name something you've taken from a hotel room",[["Towels",32],["Shampoo",26],["Robe",14],["Soap",12],["Pillow",5],["Hangers",3]]],["Name a reason you'd get up in the middle of the night",[["Bathroom",58],["Get water",15],["Noise",9],["Baby crying",8],["Bad dream",4]]],["Name something people do when the power goes out",[["Light candles",44],["Find a flashlight",22],["Go to bed",12],["Check the breaker",8],["Call the power company",6],["Complain",3]]],["Name something you think of with an Arizona summer",[["The heat",50],["Monsoons",14],["Pool",13],["Hot car seats",9],["Scorpions",6],["Sweat",4]]],["Name a place people fall asleep when they shouldn't",[["Work",30],["Church",24],["Class",18],["Movie theater",12],["Behind the wheel",8],["Meetings",4]]],["Name something people do at a wedding reception",[["Dance",44],["Eat",22],["Drink",14],["Give toasts",8],["Cut the cake",6],["Cry",3]]],["Name something that's always too expensive at a ballgame",[["Beer",40],["Hot dogs",22],["Parking",14],["Tickets",10],["Nachos",6],["Water",4]]],["Name something people do to get ready for a first date",[["Shower",36],["Pick an outfit",24],["Do their hair",14],["Shave",10],["Cologne or perfume",6],["Brush teeth",5]]]];
+const POP=[
+["Name a Sabrina Carpenter song",[["Espresso",35],["Please Please Please",25],["Taste",14],["Feather",12],["Manchild",9],["Nonsense",5]]],
+["Name an Ariana Grande album",[["Thank U, Next",26],["Sweetener",20],["Positions",15],["Dangerous Woman",14],["Eternal Sunshine",12],["Yours Truly",8],["My Everything",5]]],
+["Name an Olivia Rodrigo song",[["drivers license",38],["good 4 u",26],["vampire",16],["deja vu",10],["traitor",6]]],
+["Name a Billie Eilish song",[["bad guy",35],["Birds of a Feather",25],["Ocean Eyes",14],["What Was I Made For?",12],["Happier Than Ever",8],["Lovely",6]]],
+["Name a Lady Gaga song",[["Poker Face",30],["Bad Romance",24],["Shallow",18],["Just Dance",12],["Die With a Smile",10],["Abracadabra",6]]],
+["Name a Chappell Roan song",[["Good Luck, Babe!",32],["Pink Pony Club",26],["HOT TO GO!",18],["Femininomenon",12],["Red Wine Supernova",8]]],
+["Name a song from Wicked",[["Defying Gravity",35],["Popular",30],["The Wizard and I",12],["For Good",10],["Dancing Through Life",8]]],
+["Name a Dua Lipa song",[["Levitating",35],["Don't Start Now",25],["New Rules",16],["Houdini",10],["Dance the Night",8]]],
+["Name a song from KPop Demon Hunters",[["Golden",50],["Soda Pop",20],["Your Idol",15],["How It's Done",10]]]
+];
+const GEO=[
+["Name a country in Europe",[["France",28],["Italy",22],["Germany",18],["Spain",13],["England",9],["Greece",6]]],
+["Name a state that borders Arizona",[["California",34],["New Mexico",26],["Nevada",20],["Utah",14],["Colorado",6]]],
+["Name one of the Great Lakes",[["Michigan",32],["Superior",25],["Erie",18],["Huron",14],["Ontario",11]]],
+["Name a famous landmark in Europe",[["Eiffel Tower",40],["Colosseum",18],["Big Ben",15],["Leaning Tower of Pisa",12],["Stonehenge",7],["Acropolis",5]]],
+["Name a country that starts with C",[["Canada",38],["China",25],["Chile",12],["Cuba",10],["Colombia",8],["Costa Rica",5]]],
+["Name a U.S. state capital",[["Phoenix",30],["Sacramento",18],["Austin",16],["Denver",12],["Boston",10],["Atlanta",7]]],
+["Name a country in South America",[["Brazil",36],["Argentina",22],["Colombia",14],["Peru",12],["Chile",9],["Venezuela",5]]],
+["Name an ocean",[["Pacific",35],["Atlantic",30],["Indian",17],["Arctic",12],["Southern",6]]],
+["Name a country famous for its beaches",[["Mexico",30],["Australia",18],["Jamaica",15],["Bahamas",12],["Thailand",10],["Brazil",8]]],
+["Name a famous river",[["Mississippi",35],["Nile",25],["Amazon",18],["Colorado",10],["Thames",6],["Rio Grande",4]]],
+["Name a country in Asia",[["China",30],["Japan",26],["India",16],["Korea",12],["Thailand",9],["Vietnam",6]]],
+["Name a U.S. state people go to for skiing",[["Colorado",38],["Utah",20],["Vermont",12],["Montana",10],["California",9],["Idaho",6]]]
+];
+const YEAR=[
+["It's 2014. Name a viral trend everyone was doing",[["Ice Bucket Challenge",40],["Selfies",22],["Flappy Bird",14],["Singing Let It Go",12],["Snapchat",8]]],
+["It's 2010. Name something everyone was wearing",[["Skinny jeans",28],["Uggs",22],["Silly Bandz",16],["Leggings",12],["Hollister / Abercrombie",10],["Converse",8]]],
+["It's 2012. Name a song you could not escape",[["Gangnam Style",40],["Call Me Maybe",25],["Somebody That I Used to Know",14],["Payphone",9],["Never Ever Getting Back Together",7]]],
+["It's 2016. Name something everyone was doing on their phone",[["Pokémon Go",45],["Snapchat",25],["Instagram",12],["Mannequin challenge",8],["Bottle flip",5]]],
+["It's 2019. Name something everyone was talking about",[["Avengers: Endgame",25],["Baby Yoda",20],["Old Town Road",16],["Fortnite",15],["Area 51 raid",12],["OK boomer",8]]],
+["It's 2020. Name something everyone was doing at home",[["Zoom calls",28],["Baking bread",22],["Watching Tiger King",18],["TikTok dances",14],["Hoarding toilet paper",10],["Puzzles",8]]],
+["It's 2015. Name something that broke the internet",[["The Dress",35],["Star Wars",20],["Hello by Adele",18],["Hotline Bling",14],["Minions",8]]],
+["It's 2011. Name something everyone had or used",[["Facebook",30],["iPhone",25],["Angry Birds",15],["BlackBerry",12],["iPod",10],["Netflix",8]]],
+["It's 2013. Name a word or phrase everyone was saying",[["YOLO",35],["Selfie",25],["Twerk",18],["What does the fox say",12],["Harlem Shake",10]]],
+["It's 2017. Name something everyone was into",[["Fidget spinners",35],["Despacito",20],["Solar eclipse",15],["Bitcoin",12],["Stranger Things",10],["Game of Thrones",8]]],
+["It's 2008. Name something everyone wanted",[["iPhone",32],["Wii",22],["Twilight",16],["BlackBerry",14],["Uggs",8]]],
+["It's 2026. Name a big sporting event this year",[["World Cup",36],["Super Bowl",22],["Winter Olympics",18],["World Series",12],["March Madness",7],["NBA Finals",5]]],
+["It's 2026. Name a hit movie this year",[["Super Mario Galaxy Movie",26],["Spider-Man: Brand New Day",20],["Toy Story 5",16],["The Odyssey",12],["Michael",10],["Devil Wears Prada 2",8],["Moana",5],["Project Hail Mary",3]]]
+];
+const FRIENDS=[
+["Name a main character on Friends",[["Rachel",25],["Ross",22],["Chandler",18],["Joey",15],["Monica",12],["Phoebe",8]]],
+["Name a Friends actor",[["Jennifer Aniston",35],["Matthew Perry",22],["Courteney Cox",15],["Matt LeBlanc",12],["David Schwimmer",10],["Lisa Kudrow",6]]],
+["Name a famous line from Friends",[["How you doin'?",40],["We were on a break!",25],["Pivot!",15],["Oh. My. God.",12],["Smelly Cat",8]]],
+["Name something Joey loves",[["Food",40],["Sandwiches",25],["Women",15],["Acting",10],["His pets Chick and Duck",5]]],
+["Name a place the Friends gang hangs out",[["Central Perk",45],["Monica's apartment",28],["Joey and Chandler's apartment",15],["The orange couch",8]]]
+];
+const FM=[["How many hours of sleep does the average adult get?",[["8",40],["7",26],["6",18],["5",8],["9",5]],"num"],["At what age do most kids get their first phone?",[["12",30],["13",22],["10",18],["16",14],["14",8]],"num"],["How many cups of coffee do you drink a day?",[["1",32],["2",30],["0",18],["3",12],["4",5]],"num"],["At what age should a kid get their first job?",[["16",48],["15",18],["18",14],["14",10],["12",5]],"num"],["How many minutes is too long to wait for a table?",[["30",40],["20",24],["15",14],["45",10],["60",6]],"num"],["How many kids is the perfect number?",[["2",52],["3",24],["1",10],["4",9],["0",3]],"num"],["Fill in the blank: Couch ____",[["Potato",70],["Cushion",14],["Surfing",8],["Bed",4],["Cover",3]],"word"],["Name a word that comes after \"ice\"",[["Cream",50],["Cube",22],["Cold",10],["Age",8],["Skating",6]],"word"],["Fill in the blank: Birthday ____",[["Cake",52],["Party",30],["Present",10],["Card",5],["Suit",2]],"word"],["Name a word that comes after \"fire\"",[["Truck",32],["Place",25],["Works",18],["Man",14],["Fly",6]],"word"],["Name a word that comes before \"ball\"",[["Base",30],["Foot",26],["Basket",20],["Soft",9],["Snow",8]],"word"],["Name the messiest room in the house",[["Kid's room",34],["Kitchen",28],["Garage",18],["Bedroom",10],["Bathroom",6]],"home"],["Name something you'd find in a garage",[["Car",38],["Tools",26],["Bike",12],["Lawn mower",10],["Boxes",8]],"home"],["Name something you microwave",[["Popcorn",46],["Leftovers",26],["Coffee",12],["Soup",8],["Pizza",5]],"home"],["Name the worst job in the world",[["Garbage collector",28],["Plumber",18],["Telemarketer",15],["Fast food",14],["Janitor",12]],"work"],["Name something people do on their lunch break",[["Eat",52],["Nap",14],["Run errands",12],["Scroll their phone",10],["Take a walk",6]],"work"],["Name a reason people quit their job",[["Bad boss",40],["Low pay",30],["Better offer",12],["Stress",8],["Moving",4]],"work"],["Name the best day of the week",[["Friday",46],["Saturday",34],["Sunday",12],["Thursday",3],["Wednesday",2]],"time"],["Name something people do on New Year's Eve",[["Drink",30],["Kiss",24],["Watch the ball drop",22],["Party",12],["Fireworks",8]],"holiday"],["Name a popular Halloween costume",[["Witch",30],["Vampire",18],["Ghost",16],["Princess",12],["Pirate",10]],"holiday"],["Name something you'd find under a Christmas tree",[["Presents",76],["Tree skirt",8],["The cat",6],["Pine needles",5],["Train set",3]],"holiday"],["Name the most annoying sound",[["Nails on a chalkboard",38],["Alarm clock",22],["Baby crying",15],["Snoring",12],["Dripping faucet",6]],"misc"],["Name something that's yellow",[["Banana",36],["Sun",28],["Lemon",14],["School bus",12],["Corn",6]],"misc"],["Name something with a lot of keys",[["Piano",44],["Keyboard",28],["Janitor",14],["Keychain",8],["Typewriter",4]],"misc"],["Name something you put on a baked potato",[["Butter",40],["Sour cream",30],["Cheese",14],["Bacon",8],["Chives",4]],"food"],["Name something you dip in ketchup",[["Fries",70],["Chicken nuggets",8],["Hot dog",8],["Burger",6],["Eggs",4]],"food"],["Name a breakfast drink",[["Coffee",40],["Orange juice",30],["Milk",14],["Tea",8],["Smoothie",4]],"food"],["Name a vegetable kids hate",[["Broccoli",50],["Brussels sprouts",18],["Spinach",12],["Peas",10],["Asparagus",5]],"food"],["Name a snack you eat at the movies",[["Popcorn",72],["Candy",14],["Nachos",6],["Soda",4],["Hot dog",2]],"food"],["Name something you put on a hamburger",[["Cheese",34],["Ketchup",24],["Lettuce",14],["Pickles",12],["Onions",10]],"food"],["Name a place on the body people get a tattoo",[["Arm",36],["Back",18],["Ankle",14],["Wrist",12],["Leg",10]],"body"],["Name something people do to stay awake",[["Drink coffee",58],["Energy drink",15],["Splash water on face",10],["Slap themselves",6],["Open a window",5]],"body"],["Name something that gives you a headache",[["Kids",26],["Noise",22],["Stress",20],["Work",14],["Hangover",10]],"body"],["Name something people save up for",[["Car",34],["House",26],["Vacation",22],["Wedding",8],["Retirement",6]],"money"],["Name something people splurge on during the holidays",[["Gifts",50],["Food",18],["Decorations",14],["Travel",10],["Clothes",5]],"money"],["Name a school subject",[["Math",50],["English",18],["Science",14],["History",10],["Gym",5]],"kids"],["Name something kids are afraid of",[["The dark",46],["Monsters",22],["Clowns",12],["Dogs",8],["Thunder",6]],"kids"],["Name a gift men buy at the last minute",[["Flowers",40],["Chocolate",22],["Gift card",16],["Jewelry",10],["Card",8]],"love"],["Name something couples argue about",[["Money",50],["Chores",18],["In-laws",12],["Kids",10],["The thermostat",6]],"love"],["Name something you'd see at an airport",[["Planes",40],["Security",22],["Luggage",16],["Long lines",12],["Starbucks",5]],"travel"],["Name something you buy at a gas station besides gas",[["Snacks",40],["Drinks",26],["Lottery tickets",12],["Cigarettes",10],["Ice",8]],"travel"],["Name a state people retire to",[["Florida",62],["Arizona",22],["California",6],["Texas",4],["South Carolina",3]],"travel"],["Name a famous city in Europe",[["Paris",46],["London",26],["Rome",14],["Berlin",6],["Amsterdam",5]],"travel"],["Name a popular vacation spot",[["Hawaii",28],["Disney World",24],["Las Vegas",18],["Mexico",14],["Florida",8]],"travel"],["Name a pet people keep",[["Dog",50],["Cat",30],["Fish",8],["Hamster",6],["Bird",4]],"animal"],["Name an animal people are scared of",[["Snake",38],["Spider",26],["Shark",16],["Bear",10],["Rat",6]],"animal"],["Name a farm animal that makes a lot of noise",[["Rooster",36],["Cow",26],["Pig",16],["Donkey",10],["Goat",8]],"animal"],["Name a sport played with a ball",[["Football",30],["Basketball",28],["Baseball",22],["Soccer",14],["Tennis",4]],"sport"],["Name a TV game show",[["Family Feud",40],["Wheel of Fortune",26],["Jeopardy",20],["The Price Is Right",10],["Deal or No Deal",3]],"tv"],["Name a famous cartoon character",[["Mickey Mouse",34],["Bugs Bunny",22],["SpongeBob",18],["Scooby-Doo",12],["Homer Simpson",8]],"tv"],["Name something you'd see at the beach",[["Sand",36],["Water",24],["Seagulls",14],["Umbrellas",12],["Lifeguard",8]],"outdoor"],["Name something people do on a rainy day",[["Watch movies",40],["Sleep",22],["Read",14],["Play games",12],["Bake",6]],"outdoor"],["Name something you take to a potluck",[["Casserole",30],["Dessert",26],["Salad",18],["Chips and dip",12],["Deviled eggs",8]],"food"]];
+const FMPOP=[];
+const FMGEO=[];
+const FMYEAR=[];
+const TRIVIA=[
+["What is the capital of Australia?","Canberra","Geography"],
+["What is the longest river in the world?","The Nile (accept the Amazon too)","Geography"],
+["Which U.S. state has the most people?","California","Geography"],
+["What is the smallest country in the world?","Vatican City","Geography"],
+["What is the capital of Canada?","Ottawa","Geography"],
+["Which country has the most people in the world?","India","Geography"],
+["How many U.S. states border Mexico?","4 (California, Arizona, New Mexico, Texas)","Geography"],
+["What is the tallest mountain in the world?","Mount Everest","Geography"],
+["In what country is Machu Picchu?","Peru","Geography"],
+["Which river carved the Grand Canyon?","The Colorado River","Geography"],
+["What was Taylor Swift's first album called?","Taylor Swift (self-titled, 2006)","Pop"],
+["What Disney Channel show made Miley Cyrus famous?","Hannah Montana","Pop"],
+["Which singer's fans are called the BeyHive?","Beyoncé","Pop"],
+["What was Taylor Swift's record-breaking 2023–24 tour called?","The Eras Tour","Pop"],
+["On what Nickelodeon show did Ariana Grande play Cat Valentine?","Victorious (Sam & Cat counts too)","Pop"],
+["Sabrina Carpenter's 2024 smash hit is named after what drink?","Espresso","Pop"],
+["Which character does Ariana Grande play in Wicked?","Glinda","Pop"],
+["Who sang \"Rolling in the Deep\"?","Adele","Pop"],
+["Who released the album \"Short n' Sweet\"?","Sabrina Carpenter","Pop"],
+["Who had the 2023 hit \"Flowers\"?","Miley Cyrus","Pop"],
+["Chappell Roan sings about what color pony club?","Pink","Pop"],
+["Who did Taylor Swift marry in July 2026?","Travis Kelce","Pop"],
+["In what year did the first iPhone come out?","2007","Throwback"],
+["What 2016 game had people chasing Pikachu around parks?","Pokémon Go","Throwback"],
+["In 2015, was The Dress really blue and black, or white and gold?","Blue and black","Throwback"],
+["What app was famous for 6-second looping videos?","Vine","Throwback"],
+["What PSY song was the first YouTube video to hit 1 billion views?","Gangnam Style","Throwback"],
+["What 2013 Disney movie gave us \"Let It Go\"?","Frozen","Throwback"],
+["In what year did the Ice Bucket Challenge go viral?","2014","Throwback"],
+["What toy was everyone spinning in 2017?","The fidget spinner","Throwback"],
+["What 2019 meme phrase did Gen Z use to shut down older people?","OK boomer","Throwback"],
+["Who won Super Bowl LX in February 2026?","The Seattle Seahawks","Sports"],
+["Which country won the 2026 World Cup?","Spain","Sports"],
+["Which team won the 2026 World Series?","The Milwaukee Brewers","Sports"],
+["How many players does one baseball team have on the field?","9","Sports"],
+["In what year did the Arizona Diamondbacks win the World Series?","2001","Sports"],
+["Which country hosted the 2026 Winter Olympics?","Italy (Milan and Cortina)","Sports"],
+["Which NBA star is nicknamed \"King James\"?","LeBron James","Sports"],
+["How many minutes are in one NBA quarter?","12","Sports"],
+["How many hearts does an octopus have?","3","Food & science"],
+["What nut is marzipan made from?","Almonds","Food & science"],
+["What is the hardest natural substance on Earth?","Diamond","Food & science"],
+["Which president made Thanksgiving a national holiday in 1863?","Abraham Lincoln","Food & science"],
+["Who played Barbie in the 2023 movie?","Margot Robbie","Movies & TV"],
+["What is the name of the town in Stranger Things?","Hawkins","Movies & TV"],
+["What paper company does Michael Scott work for in The Office?","Dunder Mifflin","Movies & TV"],
+["What 2026 sequel brought back Miranda Priestly?","The Devil Wears Prada 2","Movies & TV"],
+["What Nintendo character starred in 2026's biggest animated movie?","Mario (The Super Mario Galaxy Movie)","Movies & TV"]
+];
+const TRIVIA_HARD=[
+["What is Taylor Swift's lucky number?","13","Pop · hard"],
+["Which Taylor Swift album opens with \"Welcome to New York\"?","1989","Pop · hard"],
+["Which album was the first \"Taylor's Version\" re-recording?","Fearless (Taylor's Version), 2021","Pop · hard"],
+["Who has co-produced most of Taylor Swift's albums since 1989?","Jack Antonoff","Pop · hard"],
+["What Broadway musical did Ariana Grande debut in at age 15?","13","Pop · hard"],
+["What are Lady Gaga's fans called?","Little Monsters","Pop · hard"],
+["What Disney Channel show did Sabrina Carpenter star in?","Girl Meets World","Pop · hard"],
+["What is Olivia Rodrigo's debut album?","SOUR","Pop · hard"],
+["What is the name of Billie Eilish's brother and producer?","Finneas","Pop · hard"],
+["What is Chappell Roan's debut album called?","The Rise and Fall of a Midwest Princess","Pop · hard"],
+["Which album has Dua Lipa's \"Levitating\" on it?","Future Nostalgia","Pop · hard"],
+["What girl group sang \"Worth It\" in 2015?","Fifth Harmony","Pop · hard"],
+["In what city did the Eras Tour play its final show?","Vancouver","Pop · hard"],
+["In Hannah Montana, what was Miley's last name in her normal life?","Stewart (Miley Stewart)","Pop · hard"],
+["What is Rihanna's makeup brand called?","Fenty Beauty","Pop · hard"],
+["Who won Album of the Year at the 2026 Grammys?","Bad Bunny","Pop · hard"],
+["Who officiated Taylor Swift and Travis Kelce's wedding?","Adam Sandler","Pop · hard"],
+["What is the capital of New Zealand?","Wellington","Geography · hard"],
+["What is the capital of Turkey?","Ankara","Geography · hard"],
+["Which African country has the most people?","Nigeria","Geography · hard"],
+["Lake Titicaca sits on the border of which two countries?","Peru and Bolivia","Geography · hard"],
+["What is the capital of Brazil?","Brasília","Geography · hard"],
+["What is the largest U.S. state by area?","Alaska","Geography · hard"],
+["Besides Hawaii, which state mostly skips daylight saving time?","Arizona","Geography · hard"],
+["What was the name of the gorilla who became a meme in 2016?","Harambe","Throwback · hard"],
+["The end of whose ancient calendar had people fearing the world would end in 2012?","The Maya (the Mayan calendar)","Throwback · hard"],
+["In what year did Instagram launch?","2010","Throwback · hard"],
+["What 2019 Facebook event invited millions to storm a secret base?","Storm Area 51","Throwback · hard"],
+["Who scored the winning goal in the 2026 World Cup final?","Ferran Torres","Sports · hard"],
+["Who was the 2026 World Series MVP?","William Contreras","Sports · hard"],
+["Which country won the most medals at the 2026 Winter Olympics?","Norway (41)","Sports · hard"],
+["How many gold medals did Team USA win at the 2026 Winter Olympics?","12, a U.S. record","Sports · hard"]
+];
+const POP_HARD=[
+["Name a Taylor Swift album she re-recorded as \"Taylor's Version\"",[["1989",35],["Red",30],["Fearless",20],["Speak Now",15]]],
+["Name a member of One Direction",[["Harry Styles",40],["Niall Horan",18],["Louis Tomlinson",16],["Zayn Malik",14],["Liam Payne",12]]],
+["Name a song on Taylor Swift's album 1989",[["Shake It Off",30],["Blank Space",25],["Style",15],["Bad Blood",12],["Wildest Dreams",10],["Welcome to New York",8]]],
+["Name a Beyoncé song",[["Single Ladies",30],["Crazy in Love",25],["Halo",16],["Formation",12],["Texas Hold 'Em",10],["Irreplaceable",7]]],
+["Name someone who has been a judge on American Idol",[["Simon Cowell",30],["Katy Perry",22],["Paula Abdul",18],["Lionel Richie",12],["Luke Bryan",10],["Jennifer Lopez",8]]]
+];
+const TV=[
+["Name a famous movie villain",[["Darth Vader",30],["The Joker",25],["Voldemort",15],["Hannibal Lecter",10],["Thanos",10],["Scar",6]]],
+["Name a TV show people binge-watch",[["Friends",25],["The Office",22],["Stranger Things",18],["Breaking Bad",14],["Game of Thrones",12],["Yellowstone",6]]],
+["Name a Disney animated movie",[["Frozen",26],["The Lion King",24],["Moana",14],["Aladdin",12],["Toy Story",10],["The Little Mermaid",8]]],
+["Name something you see in every Christmas movie",[["Snow",30],["Santa",25],["Christmas tree",15],["Small town",12],["Hot cocoa",10],["Romance",5]]],
+["Name a reality TV show",[["Survivor",25],["The Bachelor",22],["Love Island",15],["Big Brother",14],["Jersey Shore",10],["Real Housewives",8]]],
+["Name a superhero",[["Spider-Man",30],["Batman",25],["Superman",20],["Iron Man",12],["Wonder Woman",8],["Captain America",5]]]
+];
+const SPORT=[
+["Name a sport you can play at the beach",[["Volleyball",45],["Frisbee",15],["Surfing",14],["Football",10],["Soccer",8],["Spikeball",6]]],
+["Name the greatest athlete of all time",[["Michael Jordan",35],["Tom Brady",20],["LeBron James",15],["Muhammad Ali",12],["Serena Williams",8],["Babe Ruth",6]]],
+["Name something you'd see at a football game",[["Cheerleaders",30],["Tailgating",22],["Hot dogs",14],["Foam finger",12],["Referee",10],["Mascot",8]]],
+["Name a golf term",[["Hole in one",30],["Birdie",25],["Par",18],["Eagle",12],["Bogey",10],["Fore",5]]],
+["Name something athletes do before a big game",[["Stretch",30],["Listen to music",25],["Pray",15],["Eat",12],["Lucky ritual",10],["Nap",6]]]
+];
+const FOOD=[
+["Name a food you'd eat at the state fair",[["Funnel cake",34],["Corn dog",25],["Turkey leg",14],["Cotton candy",12],["Fried Oreos",8],["Lemonade",5]]],
+["Name a candy bar",[["Snickers",38],["Kit Kat",22],["Reese's",16],["Twix",12],["Hershey's",8],["Milky Way",5]]],
+["Name a food that's spicy",[["Jalapeños",30],["Hot wings",24],["Salsa",16],["Curry",12],["Hot Cheetos",10],["Kimchi",5]]],
+["Name a breakfast cereal",[["Cheerios",30],["Frosted Flakes",22],["Lucky Charms",16],["Cinnamon Toast Crunch",14],["Froot Loops",10],["Cap'n Crunch",6]]],
+["Name a food people dip in ranch",[["Pizza",30],["Wings",24],["Salad",18],["Fries",12],["Carrots",10],["Chicken tenders",6]]]
+];
+const ANIMALS=[
+["Name an animal you'd see on a farm",[["Cow",34],["Pig",24],["Chicken",18],["Horse",12],["Goat",8],["Sheep",4]]],
+["Name a dangerous animal",[["Shark",30],["Lion",22],["Bear",18],["Snake",14],["Crocodile",10],["Scorpion",6]]],
+["Name an animal with stripes",[["Zebra",45],["Tiger",30],["Skunk",10],["Bee",8],["Raccoon",5]]],
+["Name an animal you'd see in the Arizona desert",[["Rattlesnake",30],["Coyote",24],["Scorpion",16],["Javelina",12],["Roadrunner",10],["Gila monster",8]]]
+];
+const TRIVIA_MORE=[
+["What is the only mammal that can truly fly?","The bat","Animals"],
+["What is the fastest land animal?","The cheetah","Animals"],
+["How many players does one soccer team have on the field?","11","Sports"],
+["Which country is pizza originally from?","Italy (Naples)","Food & science"],
+["In what year did humans first land on the moon?","1969","Throwback"],
+["What NFL team plays its home games in Glendale, Arizona?","The Arizona Cardinals","Sports"]
+];
+const TRIVIA_HARD_MORE=[
+["How many bones are in the adult human body?","206","Food & science · hard"],
+["What is a group of crows called?","A murder","Animals · hard"],
+["What is Scotland's national animal?","The unicorn","Animals · hard"],
+["How many time zones does the mainland U.S. have?","4","Geography · hard"],
+["Which golfer has won the most major championships?","Jack Nicklaus (18)","Sports · hard"],
+["In what year did the Titanic sink?","1912","Throwback · hard"],
+["Which movie was the first non-English film to win Best Picture?","Parasite (2020)","Movies & TV · hard"],
+["What is the chemical symbol for gold?","Au","Food & science · hard"],
+["What is the most expensive spice by weight?","Saffron","Food & science · hard"],
+["What is humans' closest living animal relative?","The chimpanzee (and the bonobo)","Animals · hard"]
+];
+const COUNTRY=[
+["Name a country music star",[["Garth Brooks",25],["Dolly Parton",20],["Morgan Wallen",18],["Luke Combs",14],["Carrie Underwood",12],["George Strait",8]]],
+["Name something that shows up in a lot of country songs",[["Trucks",35],["Beer",25],["Dogs",12],["Dirt roads",12],["Mama",8],["Jesus",5]]],
+["Name something you'd wear to a country concert",[["Cowboy boots",45],["Cowboy hat",30],["Flannel",10],["Jeans",8],["Fringe",5]]],
+["Name a classic country legend",[["Johnny Cash",30],["Dolly Parton",24],["Willie Nelson",18],["Hank Williams",12],["Patsy Cline",8],["Merle Haggard",6]]]
+];
+const BASEBALL=[
+["Name a baseball position",[["Pitcher",34],["Catcher",20],["Shortstop",16],["First base",12],["Center field",10],["Designated hitter",5]]],
+["Name a baseball legend",[["Babe Ruth",35],["Derek Jeter",15],["Shohei Ohtani",14],["Mickey Mantle",12],["Jackie Robinson",10],["Ken Griffey Jr.",8]]],
+["Name an MLB team named after an animal",[["Cardinals",25],["Blue Jays",18],["Orioles",15],["Tigers",15],["Cubs",12],["Marlins",8]]],
+["Name a famous MLB ballpark",[["Wrigley Field",30],["Fenway Park",26],["Yankee Stadium",18],["Dodger Stadium",12],["Chase Field",9]]],
+["Name a way a batter gets on base",[["Hit",40],["Walk",25],["Hit by pitch",15],["Error",12],["Home run",8]]]
+];
+const CFB=[
+["Name a college football powerhouse",[["Alabama",35],["Ohio State",20],["Georgia",15],["Michigan",12],["Texas",10],["Notre Dame",6]]],
+["Name a college bowl game",[["Rose Bowl",38],["Fiesta Bowl",20],["Sugar Bowl",16],["Orange Bowl",12],["Cotton Bowl",10]]],
+["Name a big college football rivalry",[["Michigan vs Ohio State",30],["Alabama vs Auburn",25],["Army vs Navy",15],["Texas vs Oklahoma",12],["Arizona vs ASU",8],["USC vs UCLA",6]]],
+["Name a college mascot",[["Bulldog",25],["Tiger",20],["Wildcat",15],["Sun Devil",12],["Buckeye",10],["Gator",8]]],
+["Name something you'd see at a college football Saturday",[["Tailgates",35],["Marching band",22],["Student section",16],["Cheerleaders",12],["Mascot",9],["College GameDay",6]]]
+];
+const POLITICS=[
+["Name something politicians are known for",[["Lying",35],["Kissing babies",20],["Making promises",18],["Shaking hands",12],["Giving speeches",10],["Fundraising",5]]],
+["Name a famous U.S. president",[["Abraham Lincoln",30],["George Washington",28],["John F. Kennedy",12],["Franklin Roosevelt",10],["Ronald Reagan",10],["Teddy Roosevelt",6]]],
+["Name something you see on Election Day",[["\"I Voted\" stickers",35],["Long lines",25],["Yard signs",15],["Polling places",12],["Campaign ads",8]]],
+["Name something you see during a campaign",[["Rallies",30],["Speeches",22],["Debates",18],["Yard signs",12],["TV ads",10],["Kissing babies",8]]]
+];
+const SCIENCE=[
+["Name a planet",[["Mars",30],["Jupiter",22],["Saturn",18],["Venus",14],["Mercury",8],["Neptune",6]]],
+["Name something you'd find in a science lab",[["Microscope",35],["Test tubes",25],["Goggles",15],["Beakers",12],["Lab coat",8],["Bunsen burner",5]]],
+["Name a famous scientist",[["Albert Einstein",40],["Isaac Newton",20],["Marie Curie",12],["Thomas Edison",10],["Charles Darwin",8],["Galileo",6]]],
+["Name a natural disaster",[["Tornado",28],["Hurricane",25],["Earthquake",22],["Flood",12],["Wildfire",8],["Tsunami",5]]]
+];
+const TRIVIA_FR=[
+["In what city is Friends set?","New York City","Friends"],
+["What is the name of the coffee shop on Friends?","Central Perk","Friends"],
+["What is Ross's job?","Paleontologist (dinosaur scientist)","Friends"],
+["What was the name of Ross's pet monkey?","Marcel","Friends"],
+["What is Phoebe's most famous song?","Smelly Cat","Friends"],
+["What is Monica's job?","Chef","Friends"],
+["What is Chandler's last name?","Bing","Friends"],
+["What are the names of Joey and Chandler's pet birds?","Chick and Duck","Friends · hard"],
+["What is the name of Phoebe's twin sister?","Ursula","Friends · hard"],
+["What is the name of Joey's agent?","Estelle","Friends · hard"],
+["Who does Rachel almost marry in the very first episode?","Barry","Friends · hard"],
+["What is Joey's catchphrase pickup line?","How you doin'?","Friends"]
+];
+const TRIVIA_V10=[
+["How many electoral votes does it take to win the presidency?","270","Politics"],
+["How many justices sit on the U.S. Supreme Court?","9","Politics"],
+["How many years is a U.S. Senate term?","6","Politics"],
+["Which amendment gave women the right to vote?","The 19th","Politics"],
+["Who is the current Chief Justice of the Supreme Court?","John Roberts","Politics"],
+["What is the minimum age to be president?","35","Politics"],
+["Which state holds the first presidential primary?","New Hampshire","Politics"],
+["Which president used to be a Hollywood actor?","Ronald Reagan","Politics"],
+["What is the most abundant gas in Earth's air?","Nitrogen","Science"],
+["What part of the cell is called the powerhouse?","The mitochondria","Science"],
+["What is the hottest planet in the solar system?","Venus","Science"],
+["What is the largest organ of the human body?","The skin","Science"],
+["Which blood type is the universal donor?","O negative","Science"],
+["Which country has the longest coastline?","Canada","Geography"],
+["What is the smallest U.S. state by area?","Rhode Island","Geography"],
+["What is the longest river in the United States?","The Missouri River","Geography"],
+["What was Arizona's first territorial capital?","Prescott","Geography"],
+["Who sang \"Jolene\"?","Dolly Parton","Country"],
+["Who is known as the King of Country?","George Strait","Country"],
+["Whose 2023 cover of \"Fast Car\" became a huge country hit?","Luke Combs","Country"],
+["Who sang \"Before He Cheats\"?","Carrie Underwood","Country"],
+["Who sang the 2026 smash \"Choosin' Texas\"?","Ella Langley","Country"],
+["How many feet apart are the bases in MLB?","90 feet","Baseball"],
+["What famous left-field wall is at Fenway Park?","The Green Monster","Baseball"],
+["What number did Jackie Robinson wear?","42","Baseball"],
+["Who holds the MLB career home run record?","Barry Bonds (762)","Baseball"],
+["What bowl game is called the Granddaddy of Them All?","The Rose Bowl","College football"],
+["Which two schools play in the Iron Bowl?","Alabama and Auburn","College football"],
+["What is the trophy for the Arizona vs. Arizona State game?","The Territorial Cup","College football"],
+["Which school won the national title in January 2026?","Indiana","College football"],
+["What is Michigan Stadium's nickname?","The Big House","College football"],
+["What country is Squid Game from?","South Korea","Pop culture"],
+["In what fictional Indiana town is Parks and Recreation set?","Pawnee","Pop culture"],
+["Who played Walter White in Breaking Bad?","Bryan Cranston","Pop culture"],
+["Which Kardashian founded the brand Skims?","Kim Kardashian","Pop culture"],
+["What company makes Labubu dolls?","Pop Mart","Pop culture"]
+];
+const TRIVIA_HARD_V10=[
+["How many total electoral votes are there?","538","Politics · hard"],
+["How many electoral votes does Arizona have?","11","Politics · hard"],
+["Which amendment lowered the voting age to 18?","The 26th","Politics · hard"],
+["Who was the first president to live in the White House?","John Adams","Politics · hard"],
+["Which Arizona senator was the 1964 Republican presidential nominee?","Barry Goldwater","Politics · hard"],
+["Who was the youngest person ever elected president?","John F. Kennedy (43)","Politics · hard"],
+["Which planet has the most known moons?","Saturn","Science · hard"],
+["How many chromosomes do humans normally have?","46","Science · hard"],
+["What is the deepest point in the ocean?","The Challenger Deep in the Mariana Trench","Science · hard"],
+["What is the chemical symbol for sodium?","Na","Science · hard"],
+["What is the boiling point of water in Fahrenheit at sea level?","212°F","Science · hard"],
+["How many countries are in Africa?","54","Geography · hard"],
+["What is the driest non-polar desert on Earth?","The Atacama (Chile)","Geography · hard"],
+["What is the lowest point in North America?","Badwater Basin in Death Valley","Geography · hard"],
+["Which state has the most national parks?","California (9)","Geography · hard"],
+["What Nashville venue is called the Mother Church of Country Music?","The Ryman Auditorium","Country · hard"],
+["What is Shania Twain's best-selling album?","Come On Over","Country · hard"],
+["Who won CMA Entertainer of the Year in 2025?","Lainey Wilson","Country · hard"],
+["Which Zach Bryan song with Kacey Musgraves hit No. 1 in 2023?","I Remember Everything","Country · hard"],
+["Who was the last MLB player to hit .400 in a season?","Ted Williams (1941)","Baseball · hard"],
+["Who has the most career hits in MLB history?","Pete Rose (4,256)","Baseball · hard"],
+["Who has the most career strikeouts as a pitcher?","Nolan Ryan (5,714)","Baseball · hard"],
+["Who became the first 50 home run, 50 stolen base player in 2024?","Shohei Ohtani","Baseball · hard"],
+["What is it called when a batter strikes out four times in one game?","A golden sombrero","Baseball · hard"],
+["Who got the walk-off hit to win the 2001 World Series for Arizona?","Luis Gonzalez","Baseball · hard"],
+["How far is it from the pitcher's rubber to home plate?","60 feet, 6 inches","Baseball · hard"],
+["Who is the only two-time Heisman Trophy winner?","Archie Griffin (Ohio State)","College football · hard"],
+["Who won the 2025 Heisman Trophy?","Fernando Mendoza (Indiana)","College football · hard"],
+["Who did Indiana beat in the January 2026 national title game?","Miami","College football · hard"],
+["Which coach has the most national titles in the modern era?","Nick Saban (7)","College football · hard"],
+["Which conference did Arizona State join in 2024?","The Big 12","College football · hard"],
+["Who won the 2024 Heisman Trophy?","Travis Hunter (Colorado)","College football · hard"],
+["What is the highest-grossing movie of all time?","Avatar (2009)","Pop culture · hard"],
+["What was Pixar's first feature-length film?","Toy Story (1995)","Pop culture · hard"],
+["Who headlined the 2025 Super Bowl halftime show?","Kendrick Lamar","Pop culture · hard"],
+["How many seasons of Friends were there?","10","Pop culture · hard"]
+];
+const FMNEW=[];
+const TOP5=[
+["The 5 most populous U.S. states",["California","Texas","Florida","New York","Pennsylvania"],"geo"],
+["The 5 largest U.S. states by area",["Alaska","Texas","California","Montana","New Mexico"],"geo"],
+["The 5 most populous countries",["India","China","United States","Indonesia","Pakistan"],"geo"],
+["The 5 largest countries by area",["Russia","Canada","China","United States","Brazil"],"geo"],
+["The 5 planets closest to the Sun",["Mercury","Venus","Earth","Mars","Jupiter"],"sci"],
+["The 5 biggest U.S. cities by population",["New York","Los Angeles","Chicago","Houston","Phoenix"],"geo"],
+["The 5 biggest cities in Arizona",["Phoenix","Tucson","Mesa","Chandler","Gilbert"],"geo"],
+["The 6 noble gases",["Helium","Neon","Argon","Krypton","Xenon","Radon"],"sci"],
+["The 5 tallest mountains on Earth",["Everest","K2","Kangchenjunga","Lhotse","Makalu"],"geo"],
+["The top 5 career home run leaders in MLB",["Barry Bonds","Hank Aaron","Babe Ruth","Albert Pujols","Alex Rodriguez"],"base"],
+["The top 5 career passing touchdown leaders in the NFL",["Tom Brady","Drew Brees","Peyton Manning","Aaron Rodgers","Brett Favre"],"sp"],
+["The 7 colors of the rainbow",["Red","Orange","Yellow","Green","Blue","Indigo","Violet"],"sci"],
+["Arizona's 5 C's",["Copper","Cattle","Cotton","Citrus","Climate"],"geo"],
+["The 8 U.S. states that start with M",["Maine","Maryland","Massachusetts","Michigan","Minnesota","Mississippi","Missouri","Montana"],"geo"],
+["The 4 countries of the United Kingdom",["England","Scotland","Wales","Northern Ireland"],"geo"],
+["The first 5 U.S. presidents",["George Washington","John Adams","Thomas Jefferson","James Madison","James Monroe"],"pol"],
+["The 5 boroughs of New York City",["Manhattan","Brooklyn","Queens","The Bronx","Staten Island"],"geo"],
+["The 4 golf majors",["The Masters","PGA Championship","U.S. Open","The Open Championship"],"sp"],
+["The 4 tennis Grand Slams",["Wimbledon","U.S. Open","French Open","Australian Open"],"sp"],
+["The 5 Spice Girls (by nickname)",["Scary","Sporty","Baby","Ginger","Posh"],"pop"],
+["The 6 main friends on Friends",["Rachel","Monica","Phoebe","Joey","Chandler","Ross"],"tv"],
+["The 7 dwarfs in Snow White",["Doc","Grumpy","Happy","Sleepy","Bashful","Sneezy","Dopey"],"tv"],
+["The 5 Kardashian-Jenner sisters",["Kourtney","Kim","Khloé","Kendall","Kylie"],"pop"],
+["The 4 Beatles",["John Lennon","Paul McCartney","George Harrison","Ringo Starr"],"pop"],
+["The 4 Teenage Mutant Ninja Turtles",["Leonardo","Michelangelo","Donatello","Raphael"],"tv"],
+["Taylor Swift's first 5 albums",["Taylor Swift","Fearless","Speak Now","Red","1989"],"pop"]
+];
+const ADULT=[["Name something a man might polish",[["Shoes",35],["Car",30],["Bald head",12],["Trophy",8],["His pride and joy",6]]],["Name something that's better when it's long",[["Vacation",32],["Hair",20],["Weekend",16],["Nap",10],["Kiss",9],["You know what",5]]],["Name something people do in bed besides sleep",[["Watch TV",30],["Read",20],["Make whoopee",18],["Eat",12],["Scroll on their phone",9],["Snore",4]]],["Name something that gets harder as you get older",[["Getting up in the morning",34],["Remembering names",22],["Staying up late",15],["Losing weight",12],["Bending over",7],["Keeping up with your spouse",5]]],["Name something couples do after the kids go to bed",[["Watch TV",34],["Drink wine",20],["Fool around",18],["Eat snacks",10],["Go to sleep",9],["Clean",4]]],["Name something you'd hate for your parents to walk in on",[["Making out",36],["Me changing",22],["A party",15],["Me on the toilet",10],["Me crying",5],["Snooping in their room",4]]],["Name something that comes in 6-inch and 12-inch sizes",[["Subs",52],["Ruler",22],["Pizza",10],["Records",6],["Boots",4],["What he claims",3]]],["Name something you'd find in a nightstand drawer",[["Phone charger",25],["Lotion",18],["Book",14],["Glasses",12],["Batteries",10],["Party favors",8]]],["Name a reason a honeymoon might be cut short",[["Big fight",34],["Ran out of money",20],["Got sick",16],["Sunburn",10],["Too worn out",9],["Food poisoning",5]]],["Name something that gets a husband excited",[["Football",36],["Food",24],["New gadget",12],["Lingerie",12],["Beer",8],["A day off",4]]],["Name a place couples sneak a kiss",[["Movie theater",32],["Car",24],["Elevator",16],["Kitchen",10],["In-laws' bathroom",6],["Church",4]]],["Name something people do in the shower they'd never admit",[["Pee",52],["Sing",18],["Cry",10],["Practice speeches",8],["Shower with a friend",6]]],["Name something that's hard to do quietly",[["Sneeze",30],["Eat chips",20],["Sneak in late",18],["Make whoopee",14],["Laugh",8],["Open a candy wrapper",4]]],["We asked 100 men: Name the first thing you notice about a woman",[["Eyes",30],["Smile",26],["Her assets",18],["Hair",10],["Legs",8],["Her caboose",5]]],["Name something that might be described as too big",[["Ego",30],["Credit card bill",22],["House",14],["Belly",12],["Feet",8],["What he's packing",6]]],["Name something you'd do if you were invisible for a day",[["Rob a bank",36],["Spy on people",26],["Sneak into a concert",14],["Play pranks",10],["Sneak into the locker room",8],["Eat for free",4]]],["Name something that makes noise in bed",[["Snoring",46],["Squeaky springs",22],["Phone",12],["Making whoopee",10],["The dog",5]]],["Name something with white balls",[["Golf",32],["Pool table",24],["Snowman",15],["Ping pong",12],["Baseball",8],["Old man in a Speedo",4]]]];
+const FMADULT=[["Name something people do in the dark",[["Sleep",46],["Fool around",22],["Watch movies",14],["Stub their toe",10],["Sneak a snack",4]],"adult"],["Name something that's better when it's hot",[["Coffee",40],["Shower",24],["Soup",18],["Pizza",10],["Your date",5]],"adult"],["Fill in the blank: Booty ____",[["Call",48],["Shake",22],["Shorts",14],["Camp",10]],"adult"],["Name something you'd hide from your mother",[["Tattoo",34],["Browser history",22],["Hickey",18],["New boyfriend",12],["Cigarettes",8]],"adult"],["Name something people do in the back seat",[["Sleep",34],["Fight with siblings",22],["Make out",22],["Eat",10],["Text",6]],"adult"],["Name something a man might lie about",[["His height",34],["His salary",24],["His age",18],["His size",12],["His weight",8]],"adult"],["Name something that keeps you up at night",[["Stress",34],["Partner snoring",26],["Kids",16],["A fun night",12],["Caffeine",8]],"adult"],["Name a place people go skinny dipping",[["Lake",40],["Pool",30],["Ocean",18],["Hot tub",8],["River",2]],"adult"],["Name something people do on a honeymoon",[["Go to the beach",30],["Never leave the room",28],["Eat",16],["Drink",12],["Sightsee",8]],"adult"],["Name something you'd find in a bachelor's apartment",[["Pizza boxes",34],["Dirty laundry",26],["Beer",18],["Video games",12],["A secret stash",6]],"adult"]];
+const PLAN=[{t:'feud',m:1},{t:'trivia',pts:20},{t:'top5',pts:25},{t:'feud',m:2},{t:'trivia',pts:40},{t:'feud',m:3}];
+const CATS={gen:{label:'Everyday',cls:''},pop:{label:'Pop',cls:'pop'},geo:{label:'Geography',cls:'geo'},yr:{label:'Throwback',cls:'yr'},tv:{label:'Movies & TV',cls:'tv'},sp:{label:'Sports',cls:'sp'},food:{label:'Food',cls:'food'},ani:{label:'Animals',cls:'ani'},cty:{label:'Country music',cls:'cty'},adult:{label:'After Dark',cls:'adult'},fr:{label:'Friends',cls:'fr'},base:{label:'Baseball',cls:'base'},cfb:{label:'College football',cls:'cfb'},pol:{label:'Politics',cls:'pol'},sci:{label:'Science',cls:'sci'}};
+const cat=q=>q&&q[2]===1?'pop':q&&q[2]||'gen';
+const ALIAS={"Ice Bucket Challenge":["ice bucket"],"Selfies":["selfie","selfie stick"],"Flappy Bird":["flappy"],"Singing Let It Go":["let it go","frozen"],"Snapchat":["snap"],"Instagram":["insta"],"Hollister / Abercrombie":["hollister","abercrombie","american eagle"],"Uggs":["ugg","ugg boots"],"Skinny jeans":["jeans"],"Silly Bandz":["silly bands","rubber bracelets","bracelets"],
+"Pokémon Go":["pokemon"],"Avengers: Endgame":["avengers","endgame","marvel"],"Baby Yoda":["grogu","yoda","mandalorian"],"Old Town Road":["lil nas x","lil nas"],"Fortnite":["fortnight"],"Area 51 raid":["area 51","storm area 51","aliens"],"OK boomer":["boomer"],
+"Zoom calls":["zoom","video calls","facetime"],"Baking bread":["banana bread","sourdough","bread","baking"],"Watching Tiger King":["tiger king","netflix"],"TikTok dances":["tiktok"],"Hoarding toilet paper":["toilet paper","hoarding"],"Puzzles":["puzzle","board games"],
+"The Dress":["dress","blue and black","white and gold"],"Star Wars":["force awakens"],"Hello by Adele":["hello","adele"],"Hotline Bling":["drake"],"Minions":["minion"],
+"Facebook":["fb"],"iPhone":["iphone","apple"],"Angry Birds":["angry bird"],"BlackBerry":["blackberry"],"iPod":["ipod"],"YOLO":["you only live once"],"Twerk":["twerking","miley"],"What does the fox say":["the fox","fox"],
+"Fidget spinners":["fidget","spinner"],"Despacito":["justin bieber"],"Solar eclipse":["eclipse"],"Bitcoin":["crypto"],"Wii":["nintendo wii"],"Twilight":["edward","vampires"],
+"Gangnam Style":["gangnam","psy"],"Call Me Maybe":["carly rae","carly rae jepsen"],"Somebody That I Used to Know":["gotye","somebody that i used to know"],"Payphone":["maroon 5"],"Never Ever Getting Back Together":["we are never","taylor swift"],
+"Jennifer Aniston":["jennifer","aniston","jen"],"Matthew Perry":["perry"],"Courteney Cox":["courtney cox","courteney"],"Matt LeBlanc":["leblanc"],"David Schwimmer":["schwimmer"],"Lisa Kudrow":["kudrow"],
+"How you doin'?":["how you doin","how you doing"],"We were on a break!":["we were on a break","on a break","break"],"Pivot!":["pivot"],"Oh. My. God.":["oh my god","omg","janice"],"Smelly Cat":["smelly cat"],
+"Sandwiches":["sandwich","meatball sub"],"Women":["girls","ladies","dating"],"His pets Chick and Duck":["chick and duck","chick","duck","pets"],
+"Central Perk":["coffee shop","the coffee shop","central perk"],"Monica's apartment":["monica apartment","purple apartment"],"Joey and Chandler's apartment":["joey apartment","chandler apartment","their apartment"],"The orange couch":["couch"],
+"Single Ladies":["put a ring on it"],"Crazy in Love":[],"Texas Hold 'Em":["texas hold em"],"Lights on cactus":["lights on cactus","cactus lights","cactus"],"Romance":["love","kiss"],"Home run":["homer","homerun"],"TV ads":["ads","commercials"],
+"United States":["usa","us","america","united states of america","u s"],"New York":["ny","nyc","new york city"],"Los Angeles":["la","l a"],"Everest":["mount everest","mt everest"],"Kangchenjunga":["kanchenjunga"],"Barry Bonds":["bonds"],"Hank Aaron":["aaron"],"Albert Pujols":["pujols"],"Alex Rodriguez":["a rod","arod"],
+"Drew Brees":["brees"],"Peyton Manning":["peyton","manning"],"Aaron Rodgers":["rodgers"],"Brett Favre":["favre"],"The Bronx":["bronx"],"Staten Island":["staten"],"John Lennon":["lennon"],"Paul McCartney":["mccartney"],"George Harrison":["harrison"],"Ringo Starr":["ringo"],
+"Leonardo":["leo"],"Michelangelo":["mikey"],"Donatello":["donnie"],"Raphael":["raph"],"The Masters":["masters","augusta"],"PGA Championship":["pga"],"The Open Championship":["british open","the open"],"French Open":["roland garros"],"U.S. Open":["us open"],
+"James Madison":["madison"],"James Monroe":["monroe"],"Thomas Jefferson":["jefferson"],"John Adams":["adams"],
+"Garth Brooks":["garth"],"Dolly Parton":["dolly"],"Morgan Wallen":["wallen"],"Luke Combs":["combs"],"Carrie Underwood":["carrie"],"George Strait":["strait"],"Trucks":["truck","pickup"],"Dirt roads":["dirt road","back roads"],"Mama":["mom","mother"],"Jesus":["god","church"],"Cowboy boots":["boots"],"Cowboy hat":["hat"],"Fringe":[],
+"Johnny Cash":["cash"],"Willie Nelson":["willie"],"Hank Williams":["hank"],"Patsy Cline":["patsy"],"Merle Haggard":["merle"],
+"First base":["first baseman","1st base"],"Center field":["center fielder","outfield"],"Designated hitter":["dh"],"Derek Jeter":["jeter"],"Shohei Ohtani":["ohtani","shohei"],"Mickey Mantle":["mantle"],"Jackie Robinson":["jackie"],"Ken Griffey Jr.":["griffey","ken griffey"],
+"Wrigley Field":["wrigley"],"Fenway Park":["fenway"],"Chase Field":["chase"],"Hit":["single","base hit","double"],"Walk":["base on balls","ball four"],"Hit by pitch":["hbp","hit by a pitch"],"Fielder's choice":["fielders choice"],
+"Ohio State":["buckeyes","osu"],"Alabama":["bama","crimson tide"],"Georgia":["uga","dawgs"],"Notre Dame":["irish"],"Michigan vs Ohio State":["michigan ohio state","the game"],"Alabama vs Auburn":["iron bowl","alabama auburn"],"Army vs Navy":["army navy"],"Texas vs Oklahoma":["red river","texas oklahoma"],"Arizona vs ASU":["territorial cup","duel in the desert","arizona arizona state"],"USC vs UCLA":["usc ucla"],
+"Sun Devil":["sparky"],"Buckeye":["brutus"],"Gator":["gators"],"Tailgates":["tailgate","tailgating"],"Marching band":["band"],"Student section":["students"],"College GameDay":["gameday"],
+"Lying":["lie","liars"],"Kissing babies":["kiss babies","babies"],"Making promises":["promises","broken promises"],"Shaking hands":["handshake"],"Giving speeches":["speech"],"Fundraising":["money","raising money"],
+"Abraham Lincoln":["lincoln","abe"],"George Washington":["washington"],"John F. Kennedy":["jfk","kennedy"],"Franklin Roosevelt":["fdr","franklin"],"Ronald Reagan":["reagan"],"Teddy Roosevelt":["theodore roosevelt","teddy"],
+"\"I Voted\" stickers":["i voted","sticker"],"Yard signs":["signs","sign"],"Polling places":["polls","polling"],"Campaign ads":["ads","commercials"],"Rallies":["rally"],"Bus tour":["bus"],"Baby kissing":["babies","kissing babies"],"Diner stops":["diner"],
+"Test tubes":["test tube"],"Goggles":["safety glasses"],"Beakers":["beaker"],"Bunsen burner":["burner"],"Albert Einstein":["einstein"],"Isaac Newton":["newton"],"Marie Curie":["curie"],"Thomas Edison":["edison"],"Charles Darwin":["darwin"],
+"Darth Vader":["vader"],"The Joker":["joker"],"Hannibal Lecter":["hannibal"],"Christmas tree":["tree"],"Big-city career woman":["career woman","city girl"],"The Bachelor":["bachelor","bachelorette"],"Real Housewives":["housewives"],"Spider-Man":["spiderman","spider man"],"Iron Man":["ironman"],
+"Frisbee":["frisbee","disc"],"Michael Jordan":["jordan","mj"],"Tom Brady":["brady"],"Muhammad Ali":["ali"],"Babe Ruth":["babe"],"Tailgating":["tailgate"],"Foam finger":["foam"],"Referee":["ref"],"Hole in one":["ace"],"Fore":[],"Stretch":["warm up"],"Lucky ritual":["superstition","ritual","lucky socks"],
+"Funnel cake":["funnel"],"Corn dog":["corndog"],"Turkey leg":["turkey"],"Fried Oreos":["oreo"],"Reese's":["reeses","peanut butter cup"],"Hershey's":["hershey"],"Jalapeños":["jalapeno"],"Hot wings":["wings","buffalo wings"],"Hot Cheetos":["cheetos","takis"],"Frosted Flakes":["frosted"],"Cinnamon Toast Crunch":["cinnamon toast"],"Froot Loops":["fruit loops"],"Cap'n Crunch":["captain crunch"],"Wings":["chicken wings"],"Chicken tenders":["tenders","chicken strips","nuggets"],"Fries":["french fries"],
+"Crocodile":["alligator","gator"],"Snake":["rattlesnake"],"Rattlesnake":["snake"],"Javelina":["havalina","peccary"],"Gila monster":["gila","lizard"],
+"Olivia Benson":["olivia","benson"],"Meredith":["meredith grey"],"Benjamin Button":["benjamin","button"],"Harry Styles":["harry"],"Niall Horan":["niall"],"Louis Tomlinson":["louis"],"Zayn Malik":["zayn"],"Liam Payne":["liam"],
+"Camila Cabello":["camila"],"Lauren Jauregui":["lauren"],"Ally Brooke":["ally"],"Dinah Jane":["dinah"],"I Am... Sasha Fierce":["sasha fierce"],"4":["four"],"Simon Cowell":["simon"],"Paula Abdul":["paula"],"Lionel Richie":["lionel"],"Luke Bryan":["luke"],"Jennifer Lopez":["jlo","j lo"],"Katy Perry":["katy"],"Speak Now":[],
+"Ice Bucket Challenge":["ice bucket"],"Flappy Bird":["flappy"],"Selfies":["selfie"],"Ellen's Oscar selfie":["oscar selfie","ellen"],"Kim breaking the internet":["kim kardashian","kim k"],
+"Silly Bandz":["silly bands","bandz"],"Uggs":["ugg"],"Hollister":["abercrombie"],"Gangnam Style":["gangnam","psy"],"Call Me Maybe":["carly rae"],"Somebody That I Used to Know":["gotye"],"Never Ever Getting Back Together":["we are never","never ever"],
+"Pokémon Go":["pokemon"],"Snapchat filters":["snapchat","filter"],"Mannequin challenge":["mannequin"],"Bottle flip":["water bottle"],"OK boomer":["boomer"],"Baby Yoda":["grogu","yoda"],"Area 51 raid":["area 51"],"Avengers: Endgame":["avengers","endgame"],"Old Town Road":["lil nas"],
+"Zoom calls":["zoom"],"Baking bread":["banana bread","sourdough","bread","baking"],"Watching Tiger King":["tiger king"],"TikTok dances":["tiktok"],"Hoarding toilet paper":["toilet paper"],"Puzzles":["puzzle"],
+"The Dress":["dress","blue and black","white and gold"],"Hotline Bling":["drake"],"Hello by Adele":["hello","adele"],"Left Shark":["shark","katy perry"],"Netflix and chill":["netflix"],"Star Wars":["force awakens"],
+"Angry Birds":["angry bird"],"Planking":["plank"],"Friday by Rebecca Black":["friday","rebecca black"],"Royal wedding":["william and kate","kate middleton"],"Jersey Shore":["snooki"],"Party Rock Anthem":["lmfao","party rock"],
+"YOLO":["you only live once"],"Twerk":["twerking"],"What does the fox say":["the fox","fox"],"Fidget spinners":["fidget"],"Eclipse glasses":["eclipse"],"Unicorn Frappuccino":["unicorn"],"Cash me outside":["how bout dah"],"Wii":["nintendo wii"],"Twilight":["edward"],
+"Shop":["shopping","deal","buy stuff"],"Wait in line":["line","camp out"],"Sleep in":["sleep"],"Eat leftovers":["leftover"],"Fight over deals":["fight"],"Online shopping":["cyber","amazon"],
+"Mayo":["mayonnaise"],"Cranberry sauce":["cranberry"],"Dishes":["washing dishes"],"Cleaning the bathroom":["bathroom","toilet"],"Vacuuming":["vacuum"],"Taking out trash":["trash","garbage"],"Mowing":["mow","lawn","yard work"],
+"Scroll social media":["social media","instagram","tiktok","facebook","scroll"],"Watch videos":["youtube","video","netflix"],"Play games":["game"],"Online shop":["shopping","amazon"],"Set alarm":["alarm"],
+"Tired":["sleepy","exhausted"],"Work tomorrow":["work","early morning"],"Sick":["ill"],"Babysitter / kids":["kid","babysitter"],"Drama":["fight","argument"],
+"Breathe":["breathing"],"Taste food":["taste","eat"],"Talk":["speak"],
+"Chips and salsa":["chips","salsa"],"Margaritas":["margarita"],"Mariachi band":["mariachi","band"],"Guacamole":["guac"],"Extra cheese":["cheese"],
+"Asking for directions":["directions","ask for help"],"Listening":["listen"],"Remembering dates":["anniversary","birthday","remembering"],
+"Purse":["bag","handbag"],"Makeup":["lipstick"],"Hair tie":["scrunchie","hair"],"Lotion":["hand cream"],
+"Flu / sick":["flu","sick","cold"],"Hangover":["hungover"],"Kid is sick":["kid"],"Mental health day":["mental health"],"Doctor appointment":["doctor"],
+"Wait":["line","waiting"],"Renew license":["license","renew"],"Take a photo":["picture","photo"],"Fill out forms":["paperwork","form"],"Take a test":["test","driving test"],
+"Cards":["baseball cards","trading cards","pokemon"],"Records":["vinyl"],"Funko Pops":["funko"],
+"Mickey Mouse":["mickey"],"Castle":["sleeping beauty"],"Long lines":["line"],"Princesses":["princess"],
+"Babe":["bae"],"Sweetie":["sweetheart","sweet pea"],"Love":["my love"],
+"Christmas lights":["lights"],"Warm weather":["70 degrees","no snow","weather","warm"],"Snowbirds":["snowbird","tourists"],"Inflatable decorations":["inflatable","blow ups"],"Luminarias":["luminaria","farolitos"],"Holiday traffic":["traffic"],
+"Manchild":["man child"],"drivers license":["driver license","drivers licence"],"good 4 u":["good for you"],"What Was I Made For?":["what was i made for"],
+"Thank U, Next":["thank you next"],"Good Luck, Babe!":["good luck babe"],"HOT TO GO!":["hot to go"],"The Wizard and I":["wizard and i"],"Don't Start Now":["dont start now"],"Destiny's Child":["destinys child"],
+"England":["uk","united kingdom","britain","great britain"],"Eiffel Tower":["eiffel"],"Colosseum":["coliseum"],"Leaning Tower of Pisa":["pisa","leaning tower"],"Acropolis":["parthenon"],"Korea":["south korea"],
+"World Cup":["soccer","fifa"],"Super Bowl":["football"],"Winter Olympics":["olympics"],"World Series":["baseball"],"March Madness":["ncaa","college basketball"],"NBA Finals":["basketball"],
+"Super Mario Galaxy Movie":["mario","super mario"],"Spider-Man: Brand New Day":["spider man","spiderman"],"The Odyssey":["odyssey"],"Michael":["michael jackson"],"Devil Wears Prada 2":["devil wears prada"],"Project Hail Mary":["hail mary"],
+"USA":["united states","america","us","u s","united states of america"],"Bad Bunny":["halftime show","halftime"],"Seahawks won":["seahawks","seattle"],"Lady Gaga":["gaga"],"The commercials":["commercials","ads"],"Patriots":["new england"],
+"Travis Kelce":["travis"],"Madison Square Garden":["msg"],"Dior dress":["dress","dior","gown"],"Adam Sandler officiated":["adam sandler","sandler"],"Fourth of July weekend":["july","4th of july","july 4th","july 3rd"],"Jason Kelce":["jason"],
+"Hockey":["ice hockey"],"Figure skating":["skating"],"Skiing":["ski","slalom","downhill","freeski"],"Speed skating":["speed skate"],"Bobsled":["bobsleigh","monobob"],
+"Lionel Messi":["messi"],"Lamine Yamal":["yamal"],"Lindsey Vonn":["vonn"],
+"Choosin' Texas":["choosing texas","ella langley"],"I Just Might":["bruno mars","bruno"],"I Knew It, I Knew You":["taylor swift","taylor","i knew it"],"American Girls":["harry styles","harry"],
+"Seahawks":["seattle"],"Brewers":["milwaukee"],"Team USA hockey":["usa hockey","team usa","hockey"],
+"Fireworks":["firework"],"Barbecue":["bbq","grill","cookout"],"Wore red white & blue":["red white and blue","flag","dress up"],"Went to the lake / pool":["lake","pool","swim"]};
+Object.assign(ALIAS,{"Take off shoes": ["shoes", "take off my shoes", "kick off shoes"], "Change clothes": ["change", "get comfortable", "sweatpants", "pajamas"], "Eat a snack": ["eat", "snack", "food"], "Sit on the couch": ["sit down", "couch", "relax", "lay down"], "Check the mail": ["mail"], "Kiss their spouse": ["kiss", "hug", "kiss wife", "kiss husband"], "Clothes on the floor": ["clothes", "dirty clothes", "laundry", "leaves clothes"], "Doesn't listen": ["not listening", "ignores me", "listen"], "Leaves the seat up": ["toilet seat", "seat up"], "Video games": ["gaming", "games", "xbox", "playstation"], "Hogs the remote": ["remote", "channel surfing"], "Getting ready": ["get ready", "dressing", "getting dressed"], "Her hair": ["hair"], "Talking on the phone": ["phone", "talking"], "Fast food wrappers": ["wrappers", "fast food", "food wrappers"], "French fries": ["fries"], "Water bottles": ["bottles", "water bottle"], "Loose change": ["change", "coins", "money"], "Laundry room": ["laundry"], "I'm sick": ["sick", "not feeling well", "ill"], "Have to work": ["work"], "Too tired": ["tired"], "Family emergency": ["emergency"], "No babysitter": ["babysitter", "kids"], "Scroll on their phone": ["phone", "scroll", "social media", "tiktok"], "Count sheep": ["sheep"], "Get a snack": ["snack", "eat"], "Take something": ["melatonin", "sleeping pill", "medicine", "benadryl"], "The remote": ["remote"], "Glasses": ["sunglasses", "reading glasses"], "Check their phone": ["phone", "text", "texting"], "Stare at other drivers": ["look around", "people watch", "stare"], "Fix hair or makeup": ["makeup", "hair", "mirror"], "Change the song": ["radio", "music", "change the station"], "Take out the trash": ["trash", "garbage"], "Mow the lawn": ["mow", "yard work", "lawn"], "Clean their room": ["clean room", "clean"], "Walk the dog": ["dog"], "Fingernail": ["nail"], "Band-Aid": ["bandaid", "bandage"], "Bug": ["fly", "cockroach", "roach", "insect"], "Screaming kids": ["kids", "screaming"], "Party hats": ["hats"], "Check my phone": ["phone", "check phone"], "Go to the bathroom": ["bathroom", "pee", "toilet"], "Brush teeth": ["brush"], "Make coffee": ["coffee"], "Hit snooze": ["snooze"], "Eating out": ["restaurants", "food", "dining"], "Electronics": ["tv", "phone", "tech"], "Just to say hi": ["talk", "chat", "say hi", "check in"], "Need advice": ["advice", "help"], "Need money": ["money"], "Her birthday": ["birthday"], "Need a recipe": ["recipe", "cooking"], "Hamburgers": ["burgers", "burger"], "Lawn chairs": ["chairs"], "Watch movies": ["movies", "movie"], "Talk to their neighbor": ["talk"], "Lawn mower": ["mower"], "Tools": ["drill", "hammer"], "Walk at night": ["walk", "walking"], "Go to the movies": ["movies"], "Eat at a restaurant": ["eat out", "restaurant", "dinner"], "Sleep in the dark": ["sleep"], "Go to a party": ["party"], "Lock the doors": ["lock"], "Stop the mail": ["mail"], "Find a pet sitter": ["pet sitter", "dog sitter", "pets", "kennel"], "Water the plants": ["plants"], "Clean the house": ["clean"], "Apple slices": ["apples", "apple"], "Chicken nuggets": ["nuggets"], "Sad movie": ["movie", "the notebook"], "His team losing": ["sports", "team losing", "losing"], "Pet dying": ["dog dying", "pet", "dog"], "Wedding": ["his wedding", "daughter's wedding"], "Towels": ["towel"], "Shampoo": ["toiletries", "conditioner"], "Robe": ["bathrobe"], "Hangers": ["hanger"], "Get water": ["water", "drink"], "Baby crying": ["baby", "kids"], "Bad dream": ["nightmare"], "Light candles": ["candles"], "Find a flashlight": ["flashlight"], "Check the breaker": ["breaker", "fuse box"], "Call the power company": ["call", "power company"], "The heat": ["heat", "hot", "110 degrees"], "Monsoons": ["monsoon", "storms", "haboob", "dust storm"], "Pool": ["swimming"], "Hot car seats": ["car", "steering wheel", "seats"], "Behind the wheel": ["driving"], "Meetings": ["meeting"], "Dance": ["dancing"], "Give toasts": ["toast", "speeches"], "Cut the cake": ["cake"], "Pick an outfit": ["outfit", "clothes", "get dressed"], "Do their hair": ["hair"], "Cologne or perfume": ["cologne", "perfume"], "Bald head": ["head"], "Trophy": ["trophies"], "His pride and joy": ["penis", "his thing", "manhood", "junk", "his tool", "his sword"], "You know what": ["sex", "love making", "foreplay", "you know"], "Make whoopee": ["sex", "whoopee", "making love", "fool around", "hook up", "doing it", "intimate", "make love"], "Making whoopee": ["sex", "whoopee", "making love", "fool around", "hook up", "doing it", "intimate"], "Fool around": ["sex", "whoopee", "making love", "make out", "hook up", "intimate", "doing it"], "Getting up in the morning": ["getting up", "waking up"], "Remembering names": ["remembering", "memory"], "Bending over": ["bend"], "Keeping up with your spouse": ["sex", "in bed", "stamina"], "Drink wine": ["wine", "drink"], "Eat snacks": ["snacks", "eat"], "Making out": ["kissing", "sex", "making love", "fooling around", "hooking up"], "Me changing": ["naked", "changing", "getting dressed"], "Me on the toilet": ["toilet", "bathroom"], "Snooping in their room": ["snooping"], "Subs": ["sandwich", "sandwiches", "subway", "sub"], "Ruler": [], "Records": ["vinyl"], "What he claims": ["penis", "his thing", "manhood"], "Phone charger": ["charger"], "Lotion": [], "Batteries": ["toys", "vibrator", "toy"], "Party favors": ["condoms", "condom", "protection"], "Big fight": ["fight", "argument"], "Ran out of money": ["money"], "Got sick": ["sick"], "Too worn out": ["tired", "exhausted", "worn out"], "New gadget": ["gadget", "tools", "electronics"], "Lingerie": ["sex", "his wife", "wife"], "A day off": ["day off"], "In-laws' bathroom": ["bathroom"], "Practice speeches": ["talk to themselves", "practice"], "Shower with a friend": ["sex", "shower together"], "Sneak in late": ["sneak in", "sneak out"], "Open a candy wrapper": ["candy"], "Her assets": ["boobs", "breasts", "chest", "rack", "figure", "body"], "Her caboose": ["butt", "booty", "rear", "backside", "ass"], "Credit card bill": ["bill", "bills", "debt"], "Belly": ["gut", "stomach"], "What he's packing": ["penis", "package", "manhood"], "Rob a bank": ["rob", "steal"], "Spy on people": ["spy", "eavesdrop"], "Sneak into a concert": ["concert", "sneak in"], "Play pranks": ["prank"], "Sneak into the locker room": ["locker room", "peek"], "Eat for free": ["free food"], "Squeaky springs": ["bed squeaking", "squeak", "springs", "mattress"], "The dog": ["dog", "cat", "pet"], "Pool table": ["pool", "billiards"], "Ping pong": ["table tennis"], "Old man in a Speedo": ["old man", "speedo"], "7": ["seven"], "5": ["five"], "8": ["eight"], "10": ["ten"], "6": ["six"], "3": ["three"]});
+const STOP=new Set("a an the my your their his her to of and or go get take be is are it i im you they on in at for with some".split(" "));
+const stem=w=>w.length>5&&w.endsWith('ing')?w.slice(0,-3):w.length>4&&w.endsWith('ed')?w.slice(0,-2):w.length>3&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w;
+const toks=t=>String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9 ]/g,' ').split(/\s+/).map(w=>({one:'1',two:'2',three:'3',four:'4',five:'5',six:'6',seven:'7',eight:'8',nine:'9',ten:'10',zero:'0',none:'0'}[w]||w)).filter(w=>w&&!STOP.has(w)).map(stem);
+function lev(a,b){const d=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
+const teq=(a,b)=>a===b||(Math.min(a.length,b.length)>=4&&lev(a,b)<=(Math.min(a.length,b.length)>=6?2:1));
+function vmatch(G,v){const V=toks(v);if(!G.length||!V.length)return false;const inn=(X,Y)=>X.every(x=>Y.some(y=>teq(x,y)));return inn(V,G)||inn(G,V)}
+function findMatch(g){const G=toks(g);for(let i=0;i<S.q[1].length;i++){const x=S.q[1][i][0];if([...x.split('/'),...(ALIAS[x]||[])].some(v=>vmatch(G,v)))return i}return -1}
+const MULT=[1,1,2,3],ML={1:"Single points",2:"Double points",3:"Triple points"},FMT=[20,25];
+const app=document.getElementById('app'),xo=document.getElementById('xo'),cf=document.getElementById('cf');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let S={screen:'setup',names:['Ryan','Sara']},hist=[],timer=null,used=new Set(load('ss-used')||["Name something people lie about on a first date","Name a singer whose fans have a famous nickname"]);
+const storeOK=(()=>{try{localStorage.setItem('ss-t','1');return localStorage.getItem('ss-t')==='1'}catch(e){return false}})();
+S.adult=load('ss-adult')===true;
+let saved=load('ss-state');if(!(saved&&saved.plan&&saved.rounds&&saved.screen&&saved.screen!=='setup'&&typeof saved.rounds[0][2]==='string'))saved=null;
+try{const n=JSON.parse(localStorage.getItem('ss-names'));if(n&&n.length===2)S.names=n}catch(e){}
+const snap=()=>{hist.push(JSON.stringify(S));if(hist.length>60)hist.shift()};
+const N=p=>esc(S.names[p]);
+
+/* sound */
+let AC=null;
+const ac=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC};
+function tone(f,d,type='sine',at=0,v=.25){const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.05)}
+const SFX={ding:()=>{tone(988,.18,'triangle');tone(1480,.5,'triangle',.12)},
+ strike:()=>{tone(98,.7,'sawtooth',0,.3);tone(104,.7,'square',0,.15)},
+ buzz:()=>{tone(523,.12,'square',0,.2);tone(784,.25,'square',.1,.2)},
+ tick:()=>tone(1200,.06,'square',0,.12),
+ roll:()=>{const c=ac();if(!c)return;const b=c.createBuffer(1,c.sampleRate*.05,c.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;for(let k=0;k<17;k++){const n=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),t=c.currentTime+k*.05;n.buffer=b;f.type='bandpass';f.frequency.value=1800;g.gain.setValueAtTime(.06+k*.014,t);g.gain.exponentialRampToValueAtTime(.001,t+.045);n.connect(f).connect(g).connect(c.destination);n.start(t)}},
+ horn:()=>{tone(180,.9,'sawtooth',0,.25);tone(240,.9,'sawtooth',0,.15)},
+ fan:()=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.3,'triangle',i*.13,.22))};
+
+/* music: original looping game-show groove */
+const mus={on:load('ss-music')!==false,timer:null,step:0,next:0,mode:'',MG:null,noise:null};
+const mtof=m=>440*2**((m-69)/12);
+const PROG={main:{bpm:118,c:[[48,[60,64,67]],[45,[57,60,64]],[41,[57,60,65]],[43,[55,59,62]]]},pop:{bpm:126,c:[[45,[57,60,64]],[41,[57,60,65]],[48,[55,60,64]],[43,[55,59,62]]]},final:{bpm:132,c:[[48,[60,64,67]],[53,[57,60,65]],[55,[59,62,67]],[48,[60,64,67]]]}};
+function mnote(m,t,d,type,v,dest){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(mtof(m),t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(dest||mus.MG);o.start(t);o.stop(t+d+.03)}
+function mkick(t){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(40,t+.12);g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g).connect(mus.MG);o.start(t);o.stop(t+.2)}
+function mnoise(t,d,v,hp){if(!mus.noise){const b=AC.createBuffer(1,AC.sampleRate*.3,AC.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;mus.noise=b}
+ const n=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();n.buffer=mus.noise;f.type='highpass';f.frequency.value=hp;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(f).connect(g).connect(mus.MG);n.start(t);n.stop(t+d+.02)}
+const MEL=[[0,3,6,8,10,12,14],[0,2,4,7,8,11,14],[0,3,6,8,11,12,13],[0,2,6,8,10,12,15]];
+function mstep(step,t){const P=PROG[mus.mode]||PROG.main,bar=(step>>4)%4,s=step%16,[b,ch]=P.c[bar],sp=60/P.bpm/4;
+ if(s===0||s===8||(mus.mode!=='main'&&s===10))mkick(t);
+ if(s===4||s===12)mnoise(t,.12,.35,1800);
+ if(s%2===0)mnoise(t,.035,s%4===2?.22:.1,7000);
+ if([0,3,6,8,11,14].includes(s))mnote(b+(s===6||s===14?12:0),t,sp*1.8,'triangle',.5);
+ if(s===4||s===12||(mus.mode==='pop'&&s===10))ch.forEach(m=>mnote(m,t,sp*1.5,'square',.035));
+ const mi=MEL[bar].indexOf(s);if(mi>=0){const m=ch[(mi+bar+((step>>6)%2))%3]+12+(mi===MEL[bar].length-1?12:0);mnote(m,t,sp*1.6,mus.mode==='pop'?'sawtooth':'square',.045)}}
+const TH={c:[[36,[60,64,67]],[45,[57,60,64]],[38,[57,62,65]],[43,[55,59,65]],[36,[60,64,67]],[40,[56,59,64]],[41,[57,60,65]],[43,[55,59,65]]],
+ m:[[[0,67,2],[2,72,2],[4,76,2],[6,79,4],[11,76,1],[12,79,4]],[[0,81,3],[3,79,1],[4,76,2],[6,72,4],[12,74,2],[14,76,2]],[[0,77,2],[2,76,2],[4,74,2],[6,72,2],[8,74,4],[12,77,4]],[[0,79,6],[8,77,2],[10,74,2],[12,71,2],[14,67,2]],
+    [[0,67,2],[2,72,2],[4,76,2],[6,79,4],[11,76,1],[12,79,4]],[[0,80,3],[3,79,1],[4,76,2],[6,71,4],[12,74,2],[14,76,2]],[[0,77,2],[2,81,2],[4,84,4],[8,81,2],[10,77,2],[12,74,4]],[[0,79,2],[2,79,2],[4,79,2],[6,83,4],[12,74,2],[14,71,2]]]};
+function brass(m,t,d,v){[-7,7].forEach(dt=>{const o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(mtof(m),t);o.detune.value=dt;f.type='lowpass';f.Q.value=2;f.frequency.setValueAtTime(500,t);f.frequency.linearRampToValueAtTime(3200,t+.05);f.frequency.exponentialRampToValueAtTime(1100,t+Math.max(.08,d));
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.025);g.gain.setValueAtTime(v,t+Math.max(.03,d-.04));g.gain.exponentialRampToValueAtTime(.0001,t+d+.06);o.connect(f).connect(g).connect(mus.MG);o.start(t);o.stop(t+d+.1)})}
+function tstep(step,t,sp){const bar=(step>>4)%8,s=step%16,[r,ch]=TH.c[bar];
+ if(bar===0&&s===0&&step>0)mnoise(t,1.2,.22,5000);
+ if(s%2===0)mnoise(t+(s%4===2?sp*.33:0),.03,s%4===2?.16:.08,8000);
+ if(s===0||s===8||(s===10&&bar%2))mkick(t);
+ if(s===4||s===12)mnoise(t,.14,.4,1600);
+ if(bar===7&&s>=8)mnoise(t,.07,.08+.05*(s-8),1500);
+ if(s%4===0)mnote(r+[0,7,12,7][s/4],t,sp*3.4,'triangle',.55);
+ if(s===6||s===14)ch.forEach(m=>brass(m,t,sp*1.1,.022));
+ if(s===0&&(bar===0||bar===4))ch.forEach(m=>brass(m+12,t,sp*2.5,.02));
+ if(s===0)ch.forEach(m=>{mnote(m,t,sp*15.5,'sine',.06);mnote(m+12,t,sp*15.5,'triangle',.018)});
+ if(s===4||s===12){mnoise(t,.09,.3,1100);mnoise(t+.012,.09,.25,1100)}
+ TH.m[bar].forEach(([st,m,len])=>{if(st===s){brass(m,t,sp*len*.92,.07);brass(m+12,t,sp*len*.92,.018)}})}
+/* trivia: suspenseful thinking music */
+const TK=[[45,[57,60,64]],[41,[57,60,65]],[48,[55,60,64]],[40,[56,59,64]]];
+function kstep(step,t,sp){const bar=(step>>4)%4,s=step%16,[r,ch]=TK[bar];
+ if(s%4===0){mnote(96,t,.04,'sine',.12);mnoise(t,.03,.18,2500)}
+ if(s===0||s===8)mnote(r,t,sp*3,'triangle',.45);
+ if(s===0)ch.forEach(m=>mnote(m,t,sp*15.5,'sine',.035));
+ const arp=[0,3,6,8,11,14].indexOf(s);if(arp>=0)mnote(ch[arp%3]+12+(arp>2?12:0),t,sp*1.2,'triangle',.08)}
+
+function mtick(){if(!AC)return;const bpm=mus.mode==='pop'?PROG.pop.bpm:mus.mode==='final'?146:mus.mode==='think'?100:134,sp=60/bpm/4;while(mus.next<AC.currentTime+.15){if(mus.mode==='pop')mstep(mus.step,mus.next);else if(mus.mode==='think')kstep(mus.step,mus.next,sp);else tstep(mus.step,mus.next,sp);mus.next+=sp;mus.step++}}
+function syncMusic(){const want=mus.on&&AC&&S.screen!=='fm',mode=S.screen==='final'?'final':S.screen==='trivia'?'think':S.screen==='round'&&cat(S.q)==='pop'?'pop':'main';
+ if(!want){if(mus.timer){clearInterval(mus.timer);mus.timer=null;if(mus.MG)mus.MG.gain.setTargetAtTime(0,AC.currentTime,.05)}return}
+ if(!mus.MG){mus.MG=AC.createGain();mus.MG.connect(AC.destination)}
+ if(mode!==mus.mode){mus.mode=mode;mus.step=0}
+ if(!mus.timer){mus.MG.gain.setTargetAtTime(.16,AC.currentTime,.1);mus.next=AC.currentTime+.06;mus.timer=setInterval(mtick,25)}}
+function strikeFx(n){xo.firstChild.innerHTML='<b>X</b>'.repeat(n);xo.classList.remove('show');void xo.offsetWidth;xo.classList.add('show');SFX.strike();clearTimeout(strikeFx.t);strikeFx.t=setTimeout(()=>xo.classList.remove('show'),950)}
+function confetti(){cf.innerHTML=Array.from({length:120},()=>`<i style="left:${Math.random()*100}vw;background:${['#ffc21a','#e8262d','#5ad1ff','#fff','#3b62ff'][Math.random()*5|0]};animation-duration:${2.5+Math.random()*3}s;animation-delay:${Math.random()*1.5}s"></i>`).join('')}
+
+/* game logic */
+function draw(src,n){let pool=src.filter(q=>!used.has(q[0]));if(pool.length<n){src.forEach(q=>used.delete(q[0]));pool=src}const r=shuf(pool).slice(0,n);r.forEach(q=>used.add(q[0]));save('ss-used',[...used]);return r}
+function drawBal(src,n){const g={};src.filter(q=>!used.has(q[0])).forEach(q=>{const k=q[2].split(' · ')[0];(g[k]=g[k]||[]).push(q)});
+ let keys=shuf(Object.keys(g)),out=[];Object.values(g).forEach(a=>a.sort(()=>Math.random()-.5));
+ while(out.length<n&&keys.some(k=>g[k].length)){for(const k of keys){if(out.length<n&&g[k].length)out.push(g[k].pop())}}
+ if(out.length<n){src.forEach(q=>used.delete(q[0]));return drawBal(src,n)}
+ out.forEach(q=>used.add(q[0]));save('ss-used',[...used]);return shuf(out)}
+let G=[];const aset=q=>new Set(q[1].map(x=>(typeof x==='string'?x:x[0]).toLowerCase()));
+const clash=q=>{const a=[...aset(q)];return G.some(g=>a.filter(x=>g.has(x)).length/Math.min(a.length,g.size)>=.4)};
+function pick(src,n){const out=[],take=list=>{for(const q of list){if(out.length>=n)break;if(!out.includes(q)&&!clash(q)){out.push(q);G.push(aset(q))}}};
+ take(shuf(src.filter(q=>!used.has(q[0]))));if(out.length<n){src.forEach(q=>used.delete(q[0]));take(shuf(src))}
+ out.forEach(q=>used.add(q[0]));save('ss-used',[...used]);return out}
+function newGame(){G=[];
+ const src={gen:MAIN,pop:[...POP,...POP_HARD],geo:GEO,yr:YEAR,tv:TV,sp:SPORT,food:FOOD,ani:ANIMALS,cty:COUNTRY,adult:ADULT,fr:FRIENDS,base:BASEBALL,cfb:CFB,pol:POLITICS,sci:SCIENCE};
+ const A=shuf(['gen','pop','yr','tv','food','ani','cty','fr']),B=shuf(['geo','sp','base','cfb','pol','sci']),r=(S.adult?[...shuf([A[0],B[0]]),'adult']:shuf([A[0],B[0],Math.random()<.5?A[1]:B[1]])).map(c=>{const q=pick(src[c],1)[0];return [q[0],q[1],c]});
+ const t5=[...pick(TOP5.filter(l=>l[2]==='pop'||l[2]==='tv'),1),...pick(TOP5.filter(l=>l[2]!=='pop'&&l[2]!=='tv'),1)];
+ const fmSets=[[],[]];for(const p of [0,1]){const doms=new Set(),taken=()=>[...fmSets[0],...fmSets[1]];if(S.adult){const a=pick(FMADULT.filter(q=>!taken().includes(q)),1)[0];if(a){fmSets[p].push(a);doms.add('adult')}}
+ while(fmSets[p].length<5){const c=pick(FM.filter(q=>!doms.has(q[2])&&!taken().includes(q)),1)[0];if(!c)break;fmSets[p].push(c);doms.add(c[2])}fmSets[p]=shuf(fmSets[p])}
+ Object.assign(S,{log:[],t5lists:shuf(t5),scores:[0,0],round:0,fi:0,tp:0,plan:PLAN,trivia:[...drawBal([...TRIVIA_FR.filter(t=>!t[2].includes('hard')),...TRIVIA,...TRIVIA_MORE,...TRIVIA_V10,...TRIVIA_HARD.slice(0,8)],5),...drawBal([...TRIVIA_FR.filter(t=>t[2].includes('hard')),...TRIVIA_HARD.slice(8),...TRIVIA_HARD_MORE,...TRIVIA_HARD_V10],5)],rounds:r,fmSets,fmPts:[0,0]});cf.innerHTML='';hist=[];startRound()}
+function loadT5(){const T=S.t5,l=S.t5lists[T.li],pts=S.plan[S.round].pts;Object.assign(S,{screen:'top5',q:[l[0],l[1].map(a=>[a,pts]),l[2]],rev:l[1].map(()=>false),phase:'t5',flip:-1,msg:''});T.turn=T.li?1-T.first:T.first;T.x=[0,0];T.over=false}
+function t5next(){const T=S.t5,o=1-T.turn;if(S.rev.every(Boolean)||(T.x[0]>=3&&T.x[1]>=3)){T.over=true;setTimeout(SFX.fan,300);return}if(T.x[o]<3)T.turn=o}
+const nextLabel=()=>S.round<S.plan.length-1?({trivia:'Trivia round',top5:'Top list round',feud:'Next round'}[S.plan[S.round+1].t]):'Fast Money';
+function logRound(){const sp=S.plan[S.round];(S.log=S.log||[]).push({l:sp.t==='trivia'?(sp.pts>20?'Hard trivia':'Trivia'):sp.t==='top5'?'Top lists':CATS[cat(S.q)].label+' board',d:[S.scores[0]-S.rs[0],S.scores[1]-S.rs[1]]})}
+function startRound(){const sp=S.plan[S.round];S.mult=sp.m||1;S.rs=[...S.scores];
+ if(sp.t==='top5'){S.t5={li:0,first:S.scores[0]<=S.scores[1]?0:1};loadT5();return}
+ if(sp.t==='trivia'){Object.assign(S,{screen:'trivia',tk:0,tRev:false,tRight:[false,false],tAns:[null,null]});startTTimer();return}
+ const q=S.rounds[S.fi++];Object.assign(S,{screen:'round',q,rev:q[1].map(()=>false),strikes:0,bank:0,phase:'buzz',buzzer:null,face:[null,null],control:null,chooser:null,winner:null,msg:'',flip:-1})}
+function reveal(i,pts){if(S.rev[i]||!S.q[1][i])return false;S.rev[i]=true;S.flip=i;if(pts)S.bank+=S.q[1][i][1];SFX.ding();return true}
+function advance(){logRound();S.round++;if(S.round<S.plan.length)startRound();else{clearInterval(tTimer);S.screen='fmIntro';const f=S.scores[0]<=S.scores[1]?0:1;S.fm={order:[f,1-f],turn:0,idx:0,typed:[[],[]],picks:[Array(5).fill(null),Array(5).fill(null)]};SFX.fan()}}
+let tTimer=null,busy=false;
+function startTTimer(){S.tEnd=Date.now()+30000;clearInterval(tTimer);let last=-1;tTimer=setInterval(()=>{const left=Math.max(0,Math.ceil((S.tEnd-Date.now())/1000)),el=document.getElementById('ttm');if(el){el.textContent=left>0?left:'Pencils down!';el.classList.toggle('low',left<=5)}if(left!==last&&left<=5&&left>0)SFX.tick();if(left===0&&last!==0){SFX.horn();clearInterval(tTimer)}last=left},200)}
+function award(p){S.winner=p;const w=S.bank*S.mult;S.scores[p]+=w;S.msg=`<strong>${N(p)}</strong> takes the bank: ${w} points`;S.phase='end';setTimeout(SFX.fan,350)}
+const rank=x=>x==null||x<0?99:x;
+
+function act(a,d){
+ ac();
+ if(a==='check'){if(busy)return;const el=document.getElementById('ans'),g=el?el.value.trim():'';if(!g)return;const i=findMatch(g);
+  if(i>=0&&S.rev[i]){S.note=`“${esc(g)}” is already on the board. Try again.`;return render()}
+  busy=true;const ss=document.getElementById('ss');ss.textContent=S.screen==='top5'?'Is it on the list…':'Survey says…';ss.classList.add('show');SFX.roll();
+  setTimeout(()=>{busy=false;ss.classList.remove('show');if(i>=0)act('tile',{i});else act('miss',{});S.note=i>=0?`“${esc(g)}” ✓`:S.screen==='top5'?`Not on the list: “${esc(g)}”`:`Survey says… no “${esc(g)}”`;render()},950);return}
+ if(a==='adult'){S.adult=!S.adult;save('ss-adult',S.adult);return render()}
+ if(a==='resetHist'){used.clear();save('ss-used',[]);return render()}
+ S.note='';
+ if(a==='music'){mus.on=!mus.on;save('ss-music',mus.on);return render()}
+ if(a==='resume'&&saved){S=saved;saved=null;if(S.screen==='fm')S.screen='fmIntro';if(S.screen==='trivia'&&!S.tRev)startTTimer();S.flip=-1;S.note='';hist=[];return render()}
+ if(a==='undo'){if(hist.length){S=JSON.parse(hist.pop());S.flip=-1;render()}return}
+ if(a==='fs'){goFull();return}
+ if(a==='start'){saved=null;try{localStorage.removeItem('ss-state')}catch(e){}const v=[0,1].map(i=>(document.getElementById('n'+i).value.trim()||'Player '+(i+1)).slice(0,16));S.names=v;try{localStorage.setItem('ss-names',JSON.stringify(v))}catch(e){}newGame();SFX.fan();return render()}
+ if(a==='again'){newGame();return render()}
+ if(a==='home'){S.screen='setup';return render()}
+ if(S.screen==='top5'){const T=S.t5,i=+d.i;
+  if(a==='tile'){if(S.rev[i])return;snap();reveal(i,0);if(!T.over){const pts=S.q[1][i][1];S.scores[T.turn]+=pts;S.msg=`<strong>${N(T.turn)}</strong> +${pts}`;t5next()}}
+  else if(a==='miss'&&!T.over){snap();T.x[T.turn]++;strikeFx(T.x[T.turn]);S.msg=`<strong>${N(T.turn)}</strong> misses${T.x[T.turn]>=3?' and is out':''}`;t5next()}
+  else if(a==='all'&&T.over){snap();S.rev=S.rev.map(()=>true);S.flip=-2;SFX.ding()}
+  else if(a==='next'&&T.over){snap();if(T.li===0){T.li=1;loadT5()}else advance()}
+  else return;
+  return render()}
+ if(S.screen==='round'){
+  const i=+d.i,ph=S.phase;
+  if(a==='buzz'&&ph==='buzz'){snap();S.buzzer=+d.p;S.phase='faceA';SFX.buzz()}
+  else if(a==='tile'){
+   if(ph==='faceA'){if(S.rev[i])return;snap();reveal(i,1);S.face[S.buzzer]=i;if(i===0){S.chooser=S.buzzer;S.phase='choose'}else S.phase='faceB'}
+   else if(ph==='faceB'){if(S.rev[i])return;snap();reveal(i,1);const o=1-S.buzzer;S.face[o]=i;S.chooser=rank(i)<rank(S.face[S.buzzer])?o:S.buzzer;S.phase='choose'}
+   else if(ph==='play'){if(S.rev[i])return;snap();reveal(i,1);if(S.rev.every(Boolean))award(S.control)}
+   else if(ph==='steal'){if(S.rev[i])return;snap();reveal(i,1);award(1-S.control);S.msg=`<strong>${N(1-S.control)}</strong> steals it! ${S.bank*S.mult} points`}
+   else if(ph==='end'){if(S.rev[i])return;snap();reveal(i,0)}
+   else return;
+  }
+  else if(a==='miss'){
+   if(ph==='faceA'){snap();S.face[S.buzzer]=-1;S.phase='faceB';strikeFx(1)}
+   else if(ph==='faceB'){snap();strikeFx(1);if(S.face[S.buzzer]===-1){S.face=[null,null];S.buzzer=null;S.phase='buzz';S.msg='Neither answer is up there. Buzz again!'}else{S.chooser=S.buzzer;S.phase='choose'}}
+   else if(ph==='play'){snap();S.strikes++;strikeFx(S.strikes);if(S.strikes>=3)S.phase='steal'}
+   else if(ph==='steal'){snap();strikeFx(1);award(S.control);S.msg=`Steal fails. <strong>${N(S.control)}</strong> keeps ${S.bank*S.mult} points`}
+  }
+  else if(a==='play'||a==='pass'){if(ph!=='choose')return;snap();S.control=a==='play'?S.chooser:1-S.chooser;S.phase='play';S.strikes=0;S.msg='';if(S.rev.every(Boolean))award(S.control)}
+  else if(a==='all'&&ph==='end'){snap();S.q[1].forEach((_,k)=>{if(!S.rev[k]){S.rev[k]=true}});S.flip=-2;SFX.ding()}
+  else if(a==='next'&&ph==='end'){snap();advance()}
+  else return;
+  if(S.msg&&S.phase==='buzz'&&a!=='miss')S.msg='';
+  return render();
+ }
+ if(S.screen==='trivia'){
+  if(a==='tReveal'&&!S.tRev){snap();S.tRev=true;clearInterval(tTimer);SFX.ding()}
+  else if(a==='tMark'&&S.tRev){snap();S.tRight[+d.p]=!S.tRight[+d.p]}
+  else if(a==='tNext'&&S.tRev){snap();const pts=S.plan[S.round].pts;S.tRight.forEach((r,p)=>{if(r)S.scores[p]+=pts});S.tRight.some(Boolean)?SFX.fan():SFX.strike();S.tp++;S.tk++;
+   if(S.tk>=5)advance();else{S.tRev=false;S.tRight=[false,false];S.tAns=[null,null];startTTimer()}}
+  else return;
+  return render()}
+ if(a==='fmStart'){S.screen='fm';S.fm.idx=0;S.fmEnd=Date.now()+FMT[S.fm.turn]*1000;render();runTimer();SFX.buzz();return}
+ if(a==='fmNext'){recordTyped();S.fm.idx++;if(S.fm.idx>=5)endFm();else{SFX.tick();render()}return}
+ if(a==='fmPick'){snap();S.fm.picks[cur()][+d.k]=+d.j;return render()}
+ if(a==='fmLock'){snap();const p=cur(),t=fmTotal(p);S.fmPts[p]=t;S.scores[p]+=t;S.fm.turn++;SFX.fan();if(S.fm.turn<2){S.screen='fmIntro'}else{S.screen='final';confetti()}return render()}
+}
+const cur=()=>S.fm.order[S.fm.turn];
+const fmTotal=p=>S.fm.picks[p].reduce((s,j,k)=>s+(j!=null&&j>=0?S.fmSets[p][k][1][j][1]:0),0);
+function recordTyped(){const el=document.getElementById('fmIn');if(el)S.fm.typed[cur()][S.fm.idx]=el.value.trim()}
+function runTimer(){clearInterval(timer);let last=-1;timer=setInterval(()=>{const left=Math.max(0,Math.ceil((S.fmEnd-Date.now())/1000)),el=document.getElementById('tm');if(el){el.textContent=left;el.classList.toggle('low',left<=5)}if(left!==last&&left<=5&&left>0)SFX.tick();last=left;if(left<=0)endFm()},150)}
+function endFm(){clearInterval(timer);if(S.screen!=='fm')return;recordTyped();S.screen='fmJudge';hist=[];SFX.horn();render()}
+
+/* views */
+function pods(){const c=S.screen==='top5'?(S.t5.over?null:S.t5.turn):S.screen==='round'?(S.phase==='play'?S.control:S.phase==='steal'?1-S.control:S.phase==='faceA'?S.buzzer:S.phase==='faceB'?1-S.buzzer:null):null;
+ const pod=p=>`<div class="pod ${c===p?'on':''}"><span class="nm">${N(p)}</span><b>${S.scores[p]}</b></div>`;
+ const mid=S.screen==='round'?`<div class="bank"><small>Round ${S.round+1} of ${S.plan.length} · ${CATS[cat(S.q)].label} · ${ML[S.mult]}</small><b>${S.bank}</b></div>`:S.screen==='top5'?`<div class="bank"><small>Round ${S.round+1} of ${S.plan.length} · Top lists · pts each</small><b>${S.plan[S.round].pts}</b></div>`:S.screen==='trivia'?`<div class="bank"><small>Round ${S.round+1} of ${S.plan.length} · Trivia · pts each</small><b>${S.plan[S.round].pts}</b></div>`:`<div class="bank"><small>Fast Money</small><b>$$$</b></div>`;
+ return `<div class="top">${pod(0)}${mid}${pod(1)}</div>`}
+function board(){const a=S.q[1],n=Math.max(6,a.length),ph=S.phase;
+ const t=Array.from({length:n},(_,i)=>{const x=a[i];if(!x)return `<button class="tile blank" tabindex="-1" disabled><span class="in"><span class="face"><span></span></span></span></button>`;
+  const open=S.rev[i],lock=ph==='buzz'||ph==='choose'||open;
+  return `<button id="t${i}" class="tile ${open&&S.flip!==i?'open':''}" ${S.flip===i?'data-flip':''} data-a="tile" data-i="${i}" ${lock?'disabled':''} aria-label="${open?esc(x[0])+' '+x[1]:'Answer '+(i+1)}" style="${open?'opacity:1':''}"><span class="in" ${S.flip===i?'':'style="transition:none"'}><span class="face"><span>${i+1}</span></span><span class="back"><em>${esc(x[0])}</em><i>${x[1]}</i></span></span></button>`}).join('');
+ return `<div class="frame ${CATS[cat(S.q)].cls}"><div class="board" style="grid-template-rows:repeat(${Math.ceil(n/2)},auto)">${t}</div></div>`}
+const ansRow=()=>`<div class="ansrow"><input id="ans" placeholder="Type what you said" autocomplete="off" autocapitalize="off" aria-label="Your answer"><button id="chk" class="gold" data-a="check">Survey says!</button></div>`;
+function roundView(){const ph=S.phase,o=S.buzzer==null?null:1-S.buzzer;let st='',bar='';
+ if(ph==='buzz'){st=S.msg||({pop:'Pop! ',geo:'Geography! ',yr:'Throwback! ',tv:'Movies & TV! ',sp:'Sports! ',food:'Food! ',ani:'Animals! ',cty:'Country music! ',adult:'After Dark! ',fr:'Friends! ',base:'Baseball! ',cfb:'College football! ',pol:'Politics! ',sci:'Science! '}[cat(S.q)]||'')+'Face-off! First to buzz gets to answer.';
+  bar=`<div class="buzzrow" style="width:100%"><button id="bz0" class="buzz gold" data-a="buzz" data-p="0" data-default>${N(0)}<small>◀ Left arrow · key A</small></button><button id="bz1" class="buzz redb" data-a="buzz" data-p="1">${N(1)}<small>Right arrow ▶ · key L</small></button></div>`}
+ else if(ph==='faceA'){st=`<strong>${N(S.buzzer)}</strong> buzzed in! Say your answer. Type it in and hit Survey says.`;bar=`<button id="miss" class="ghost" data-a="miss">✗ Not on the board</button>`}
+ else if(ph==='faceB'){st=`<strong>${N(o)}</strong>, ${S.face[S.buzzer]===-1?'your turn to answer.':'can you beat that?'} Type your answer.`;bar=`<button id="miss" class="ghost" data-a="miss">✗ Not on the board</button>`}
+ else if(ph==='choose'){st=`<strong>${N(S.chooser)}</strong> wins the face-off. Play it or pass it?`;bar=`<button id="pl" class="gold" data-a="play" data-default>Play</button><button id="ps" data-a="pass">Pass</button>`}
+ else if(ph==='play'){st=`<strong>${N(S.control)}</strong> has control. Keep naming answers.`;bar=`<button id="miss" class="ghost" data-a="miss">✗ Strike</button>`}
+ else if(ph==='steal'){st=`Three strikes! <strong>${N(1-S.control)}</strong>, one guess to steal ${S.bank*S.mult} points.`;bar=`<button id="miss" class="ghost" data-a="miss">✗ Steal missed</button>`}
+ else{st=S.msg;bar=`${S.rev.every(Boolean)?'':'<button id="all" data-a="all">Reveal the rest</button>'}<button id="nx" class="gold" data-a="next" data-default>${nextLabel()}</button>`}
+ const xs=ph==='play'||ph==='steal'?'<span class="xm">X</span>'.repeat(S.strikes):'';
+ const typing=/face|play|steal/.test(ph);
+ return `${pods()}<div class="q">${esc(S.q[0])}</div>${board()}<div class="strikes">${xs}</div><div class="status">${st}</div>${S.note?`<div class="noteline">${S.note}</div>`:''}${typing?ansRow():''}<div class="bar">${bar}${util()}</div>`}
+const mbtn=()=>`<button id="mu" class="ghost" data-a="music">Music: ${mus.on?'on':'off'}</button>`;
+const util=()=>`<button id="ud" class="ghost" data-a="undo" ${hist.length?'':'disabled'}>Undo</button>${mbtn()}<button id="fsb" class="ghost" data-a="fs">Full screen</button><div id="fsn" class="noteline" hidden style="flex:1 1 100%">Full screen is blocked inside this page. Use your browser's own full-screen option (usually in its menu) or zoom out.</div>`;
+function top5View(){const T=S.t5;
+ const xs=p=>`<span class="xrow"><b>${N(p)}</b>${'<span class="xm">X</span>'.repeat(T.x[p])||'<span class="xm ghostx">·</span>'}</span>`;
+ const st=T.over?`${S.msg?S.msg+' · ':''}List complete!`:`${S.msg?S.msg+' · ':''}<strong>${N(T.turn)}</strong>, your turn. Name one!`;
+ return `${pods()}<div class="q"><span class="chip">List ${T.li+1} of 2</span> ${esc(S.q[0])}</div>${board()}<div class="strikes">${xs(0)}${xs(1)}</div><div class="status">${st}</div>${S.note?`<div class="noteline">${S.note}</div>`:''}${T.over?'':ansRow()}
+ <div class="bar">${T.over?`${S.rev.every(Boolean)?'':'<button id="all" data-a="all">Reveal the rest</button>'}<button id="nx" class="gold" data-a="next" data-default>${T.li===0?'Next list':nextLabel()}</button>`:'<button id="miss" class="ghost" data-a="miss">✗ Wrong / pass</button>'}${util()}</div>`}
+function triviaView(){const t=S.trivia[S.tp],pts=S.plan[S.round].pts,left=Math.max(0,Math.ceil((S.tEnd-Date.now())/1000));
+ const TA=S.tAns||[null,null];const marks=[0,1].map(p=>`<button id="mk${p}" class="${S.tRight[p]?'gold':'ghost'} mark" data-a="tMark" data-p="${p}">${N(p)}${TA[p]?`: “${esc(TA[p])}”`:''}<small>${S.tRight[p]?'✓ Got it! +'+pts:'Tap if right'}</small></button>`).join('');
+ return `${pods()}<div class="card tcard"><div class="tmeta"><span class="chip">${esc(t[2])}</span><span>Trivia · question ${S.tk+1} of 5</span></div><div class="tq">${esc(t[0])}</div>
+ ${S.tRev?`<div class="tans">${esc(t[1])}</div>`:`<div class="timer ${left<=5?'low':''}" id="ttm" style="font-size:clamp(48px,8vw,110px)">${left>0?left:'Pencils down!'}</div><div class="hint" style="font-size:clamp(16px,1.4vw,22px)">${NET.on?[0,1].map(p=>`${N(p)}: ${(S.tAns||[])[p]?'✓ locked in':'thinking…'}`).join(' · '):'Both of you write your answer on paper. No peeking!'}</div>`}</div>
+ <div class="bar">${S.tRev?`<div class="marks">${marks}</div><button id="tn" class="gold" data-a="tNext" data-default>${S.tk<4?'Next question':'Finish round'}</button>`:`<button id="tr" class="gold" data-a="tReveal" data-default style="min-height:64px">Reveal the answer</button>`}${util()}</div>`}
+function setupView(){return `<h1>Survey<br>Showdown</h1>
+ <div class="card"><div class="joinbox" id="joinbox"></div><div class="names"><label for="n0">Player one<input id="n0" maxlength="16" value="${N(0)}"></label><label for="n1">Player two<input id="n1" maxlength="16" value="${N(1)}"></label></div>
+ <ol class="rules"><li>Six rounds: Feud, Trivia, Top Lists, Feud (double), Hard trivia (double), Feud (triple), then Fast Money. Feud boards mix 13 topics so every game has something for both of you.</li><li>Top Lists: two fact lists, like the 5 most populous states. Take turns naming one item. Each hit is worth 25, and three misses puts you out of that list.</li><li>Feud face-off: ${N(0)} presses LEFT, ${N(1)} presses RIGHT to buzz. Type your answer and hit Survey says. Win control, play or pass, three strikes and the other player can steal.</li><li>Trivia: 5 questions, 30 seconds each (round 4 uses the hard set). You both write your answers on paper, reveal, and tap whoever got it right (20 points each, 40 in round 4).</li><li>Fast Money: 5 rapid survey questions each, 20 and 25 seconds.</li></ol>
+ ${saved?`<button id="rs" data-a="resume" data-default style="min-height:60px">Resume game in progress (${esc(saved.names[0])} ${saved.scores[0]}, ${esc(saved.names[1])} ${saved.scores[1]})</button>`:''}
+ <button id="go" class="gold" data-a="start" ${saved?'':'data-default'} style="min-height:72px;font-size:clamp(24px,2.6vw,38px)">${saved?'Start a new game':'Start the show'}</button>
+ <div class="bar" style="margin:0"><button id="adt" class="${S.adult?'redb':'ghost'}" data-a="adult">After Dark: ${S.adult?'on':'off'}</button>${mbtn()}<button id="fsb" class="ghost" data-a="fs">Full screen</button><div id="fsn" class="noteline" hidden style="flex:1 1 100%">Full screen is blocked inside this page. Use your browser's own full-screen option (usually in its menu) or zoom out.</div></div>
+ <div class="hint">Both phones as remotes: open the Google Home app on each phone, pick the TV, and tap Remote. Arrows + OK to move. Keyboard: A / L to buzz, 1–6 to reveal, X for a strike, U to undo.</div></div>
+ <div class="bar" style="margin:0"><a id="allg" href="index.html" class="ghostlink">← All games</a></div>
+ <div class="note">${storeOK?`This TV remembers ${used.size} questions you've played, so they won't repeat until the bank runs out.`:`This browser isn't saving history, so questions can repeat after a refresh.`} <button id="rh" class="ghost" data-a="resetHist" style="min-height:36px;padding:4px 12px;font-size:14px">Reset history</button><br>Version 13 · new Fast Money bank, real-life boards, After Dark. Point values are estimates, not real survey data. Survey answers and point values are made up for fun. Every new game draws different questions.</div>`}
+function fmIntroView(){const p=cur(),t=FMT[S.fm.turn];
+ return `${pods()}<h1 style="margin-top:2vh">Fast Money</h1><div class="card" style="text-align:center"><div class="status"><strong>${N(p)}</strong> is up${S.fm.turn===0?' first (trailing player starts)':''}.</div>
+ <div style="font-size:clamp(18px,1.7vw,26px);font-weight:500">Five questions, ${t} seconds. Say the first thing that comes to mind and hit Next. Typing your answer is optional; it just helps when it's time to score.</div>
+ <button id="fms" class="gold" data-a="fmStart" data-default style="min-height:72px">Start the clock</button></div>`}
+function fmView(){const p=cur(),q=S.fmSets[p][S.fm.idx],left=Math.max(0,Math.ceil((S.fmEnd-Date.now())/1000));
+ return `${pods()}<div class="timer ${left<=5?'low':''}" id="tm">${left}</div><div class="status"><strong>${N(p)}</strong> · question ${S.fm.idx+1} of 5</div><div class="fmq">${esc(q[0])}</div>
+ <div class="card" style="grid-template-columns:minmax(0,1fr) auto;align-items:center"><input id="fmIn" placeholder="Type it (optional)" autocomplete="off" aria-label="Answer"><button id="fmn" class="gold" data-a="fmNext" data-default>Next</button></div>`}
+function judgeView(){const p=cur();
+ const rows=S.fmSets[p].map((q,k)=>{const sel=S.fm.picks[p][k],said=S.fm.typed[p][k];
+  return `<div class="jrow"><h3>${k+1}. ${esc(q[0])} <span>${sel!=null&&sel>=0?q[1][sel][1]:0}</span></h3>${said?`<div class="said">Said: “${esc(said)}”</div>`:''}<div class="opts">${q[1].map((x,j)=>`<button id="j${k}_${j}" class="${sel===j?'sel':''}" data-a="fmPick" data-k="${k}" data-j="${j}">${esc(x[0])} · ${x[1]}</button>`).join('')}<button id="j${k}_n" class="nope ${sel===-1?'sel':''}" data-a="fmPick" data-k="${k}" data-j="-1">No match</button></div></div>`}).join('');
+ return `${pods()}<div class="status">Survey says… <strong>${N(p)}</strong>, tap what matched each answer.</div><div class="judge">${rows}</div><div class="total">${fmTotal(p)} pts</div><div class="bar"><button id="lk" class="gold" data-a="fmLock">Lock it in</button>${util()}</div>`}
+function finalView(){const[a,b]=S.scores,w=a===b?-1:a>b?0:1;
+ const box=p=>`<div class="pod ${w===p?'on':''}" style="flex-direction:column;padding:18px"><span class="nm">${N(p)}</span><b>${S.scores[p]}</b><span>Fast Money: ${S.fmPts[p]}</span></div>`;
+ return `<h1 style="margin-top:3vh">Survey Showdown</h1><div class="winner">${w<0?"It's a tie!":N(w)+' wins!'}</div><div class="card"><div class="finals">${box(0)}${box(1)}</div>
+ <table class="brk"><thead><tr><th>Round</th><th>${N(0)}</th><th>${N(1)}</th></tr></thead><tbody>${[...(S.log||[]),{l:'Fast Money',d:S.fmPts}].map(r=>`<tr><td>${esc(r.l)}</td><td>${r.d[0]}</td><td>${r.d[1]}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td>${S.scores[0]}</td><td>${S.scores[1]}</td></tr></tbody></table>
+ <div class="bar"><button id="ag" class="gold" data-a="again" data-default>Rematch, new questions</button><button id="hm" data-a="home">Change names</button></div></div>`}
+
+/* ---------- phones as controllers (PeerJS / WebRTC) ---------- */
+const NET={on:false,peer:null,conns:new Map(),id:null,url:''};
+function netStart(){if(!window.Peer)return;let id=load('ss-peer');if(!id){id='svsd-'+Math.random().toString(36).slice(2,8);save('ss-peer',id)}
+ const peer=new Peer(id,{debug:0});NET.peer=peer;
+ peer.on('open',pid=>{NET.on=true;NET.id=pid;NET.url=location.href.replace(/[^/]*([?#].*)?$/,'')+'play.html?r='+pid;render()});
+ peer.on('error',e=>{if(e.type==='unavailable-id'){save('ss-peer',null);try{peer.destroy()}catch(x){}setTimeout(netStart,500)}});
+ peer.on('disconnected',()=>{try{peer.reconnect()}catch(x){}});
+ peer.on('connection',c=>{c.on('data',m=>netMsg(c,m));c.on('close',()=>{NET.conns.delete(c);render()});c.on('open',()=>{NET.conns.set(c,{slot:null,name:''});pushState()})})}
+function netMsg(c,m){const info=NET.conns.get(c)||{};if(!m||typeof m!=='object')return;ac();
+ if(m.t==='join'){const nm=String(m.name||'').trim().slice(0,16)||'Player';let slot=[0,1].find(i=>(S.names[i]||'').toLowerCase()===nm.toLowerCase());
+  const taken=new Set([...NET.conns.values()].filter(v=>v!==info&&v.slot!=null).map(v=>v.slot));if(slot==null||taken.has(slot))slot=[0,1].find(i=>!taken.has(i));if(slot==null)slot=0;
+  info.slot=slot;info.name=nm;NET.conns.set(c,info);S.names[slot]=nm;try{localStorage.setItem('ss-names',JSON.stringify(S.names))}catch(e){}SFX.buzz();render();return}
+ const me=info.slot??0;
+ if(m.t==='buzz'){act('buzz',{p:me});return}
+ if(m.t==='text'){const v=String(m.v||'').slice(0,80);
+  if(S.screen==='trivia'&&!S.tRev){(S.tAns=S.tAns||[null,null])[me]=v;render();return}
+  const el=document.getElementById('ans')||document.getElementById('fmIn');if(!el)return;el.value=v;act(el.id==='ans'?'check':'fmNext',{});return}
+ if(m.t==='act'&&typeof m.a==='string'){if(m.a==='start'){[0,1].forEach(i=>{const el=document.getElementById('n'+i);if(el)el.value=S.names[i]})}act(m.a,m.d||{})}}
+function pushState(){if(!NET.conns.size)return;const skip=new Set(['tile','fs','music','resetHist','home']);
+ const btns=[...app.querySelectorAll('button[data-a]:not(:disabled)')].filter(b=>!skip.has(b.dataset.a)&&!b.closest('.buzzrow')).map(b=>({a:b.dataset.a,d:{...b.dataset},l:b.textContent.trim().replace(/\s+/g,' ').slice(0,60),g:b.classList.contains('gold'),r:b.classList.contains('redb')}));
+ const st=document.querySelector('.status'),q=document.querySelector('.q,.tq,.fmq'),note=document.querySelector('.noteline:not([hidden])');
+ let input=null;if(document.getElementById('ans'))input={k:'ans',ph:'Type your answer'};else if(document.getElementById('fmIn'))input={k:'fm',ph:'Fast Money answer'};else if(S.screen==='trivia'&&!S.tRev)input={k:'trivia',ph:'Your trivia answer'};
+ const base={scr:S.screen,names:S.names,scores:S.scores||[0,0],q:q?q.textContent.trim():'',status:st?st.textContent.trim():'',note:note?note.textContent.trim():'',btns,input,buzz:S.screen==='round'&&S.phase==='buzz',fmTurn:S.screen==='fm'||S.screen==='fmIntro'?S.fm&&S.fm.order[S.fm.turn]:null,tAns:S.tAns||[null,null]};
+ for(const [c,info] of NET.conns){try{c.send({...base,you:info.slot})}catch(e){}}}
+function render(){const fid=document.activeElement&&document.activeElement.id;
+ const v={setup:setupView,top5:top5View,trivia:triviaView,round:roundView,fmIntro:fmIntroView,fm:fmView,fmJudge:judgeView,final:finalView}[S.screen];
+ app.innerHTML=v();
+ let el=fid&&document.getElementById(fid);if(el&&(el.disabled||el.offsetParent===null))el=null;
+ if(S.screen==='fm')el=document.getElementById('fmIn');
+ if((S.screen==='round'&&/face|play|steal/.test(S.phase)||S.screen==='top5'&&!S.t5.over)&&(!el||el.id==='chk'||el.id==='miss'||el.classList.contains('tile')))el=document.getElementById('ans');
+ if(!el)el=app.querySelector('[data-default]:not(:disabled)')||app.querySelector('button:not(:disabled)');
+ try{el&&el.focus({preventScroll:S.screen!=='fmJudge'})}catch(e){}
+ const fl=app.querySelector('[data-flip]');if(fl)requestAnimationFrame(()=>requestAnimationFrame(()=>fl.classList.add('open')));
+ S.flip=-1;if(S.screen!=='setup')save('ss-state',S);syncMusic();fit();
+ const jb=document.getElementById('joinbox');if(jb&&NET.on&&window.qrcode){const qr=qrcode(0,'M');qr.addData(NET.url);qr.make();const who=[...NET.conns.values()].filter(v=>v.slot!=null);
+  jb.innerHTML=`<div class="qr">${qr.createSvgTag({cellSize:4,margin:2,scalable:true})}</div><div><b>Scan to play on your phones</b><div class="who">${who.length?who.map(v=>'✓ '+esc(v.name)).join('<br>'):'Scan, type your name, and your phone becomes your controller.'}</div></div>`}
+ pushState()}
+
+/* input */
+app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a,b.dataset)});
+function nav(k){const els=[...app.querySelectorAll('button:not(:disabled),input,a[href]')].filter(e=>e.offsetParent!==null&&e.tabIndex!==-1),c=document.activeElement;
+ if(!els.includes(c)){(app.querySelector('[data-default]:not(:disabled)')||els[0])?.focus();return}
+ const r=c.getBoundingClientRect();let best=null,bs=1e9;
+ for(const e of els){if(e===c)continue;const q=e.getBoundingClientRect();let gap,off;
+  if(k==='ArrowRight'){gap=q.left-r.right;off=Math.max(0,q.top-r.bottom,r.top-q.bottom)}
+  else if(k==='ArrowLeft'){gap=r.left-q.right;off=Math.max(0,q.top-r.bottom,r.top-q.bottom)}
+  else if(k==='ArrowDown'){gap=q.top-r.bottom;off=Math.max(0,q.left-r.right,r.left-q.right)}
+  else{gap=r.top-q.bottom;off=Math.max(0,q.left-r.right,r.left-q.right)}
+  if(gap<-8)continue;const sc=Math.max(0,gap)+off*3+(off>0?400:0);if(sc<bs){bs=sc;best=e}}
+ if(!best&&(k==='ArrowDown'||k==='ArrowUp')){const pool=els.filter(e=>{const q=e.getBoundingClientRect();return k==='ArrowDown'?q.top>r.top+4:q.bottom<r.bottom-4});
+  best=pool.sort((x,y)=>{const a=x.getBoundingClientRect(),b=y.getBoundingClientRect();return Math.abs(a.top-r.top)-Math.abs(b.top-r.top)||Math.abs(a.left-r.left)-Math.abs(b.left-r.left)})[0]}
+ if(best){best.focus();best.scrollIntoView({block:'center',inline:'nearest',behavior:'smooth'})}}
+function fit(){app.style.transform='';app.style.marginBottom='';if(S.screen==='fmJudge'||innerWidth<innerHeight)return;const h=app.scrollHeight,H=innerHeight;if(h>H+2){const k=Math.max(.5,H/h);app.style.transform=`scale(${k})`;app.style.marginBottom=`${-(h-h*k)}px`}}
+addEventListener('resize',fit);
+function goFull(){const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;
+ if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}
+ let p;try{p=f&&f.call(d)}catch(e){p=null}
+ const fail=()=>{S.note='';const n=document.getElementById('fsn');if(n)n.hidden=false};
+ if(!f)fail();else if(p&&p.catch)p.catch(fail)}
+document.addEventListener('keydown',e=>{const t=document.activeElement,typing=t&&t.tagName==='INPUT';
+ if(S.screen==='round'&&S.phase==='buzz'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();act('buzz',{p:e.key==='ArrowLeft'?0:1});return}
+ if(e.key.startsWith('Arrow')){if(typing&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))return;e.preventDefault();nav(e.key);return}
+ if(typing){if(e.key==='Enter'){e.preventDefault();if(t.id==='ans')act('check',{});else if(S.screen==='fm')act('fmNext',{});else if(S.screen==='setup')act('start',{})}return}
+ const k=e.key.toLowerCase();
+ if(S.screen==='round'){if(k==='a')act('buzz',{p:0});else if(k==='l')act('buzz',{p:1});else if(k==='x')act('miss',{});else if(/^[1-8]$/.test(k)){const b=document.getElementById('t'+(k-1));if(b&&!b.disabled)act('tile',{i:k-1})}}
+ if(k==='u')act('undo',{});if(k==='m')act('music',{});if(k==='f')act('fs',{})});
+render();netStart();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game Night</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Cinzel:wght@900&family=Barlow+Condensed:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a cozy couch game-night menu, big and friendly for a TV across the room
+   IDEA: an arcade cabinet's game select screen
+   PICTURE: two giant game cards, each dressed like its game
+   COLOUR and TYPE: midnight backdrop; Survey Showdown in cobalt and gold, World Conquest in navy and brass; Bungee headline
+   LAYOUT: title on top, two cards side by side, a hint line under them */
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{color:#f6f3ea;font:600 clamp(16px,1.5vw,22px)/1.3 "Barlow Condensed",system-ui,sans-serif;background:radial-gradient(70% 60% at 25% 10%,#2b55ff44,transparent 70%),radial-gradient(70% 60% at 80% 90%,#d9a44133,transparent 70%),#070b1f;display:grid;place-items:center;padding:3vh 4vw}
+main{width:min(1200px,100%);display:grid;gap:clamp(16px,4vh,40px)}
+h1{margin:0;text-align:center;font:400 clamp(44px,7vw,100px)/1 Bungee,sans-serif;color:#ffc21a;text-shadow:0 6px 0 #8a4f00,0 0 50px #ffc21a55}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,3vw,40px)}
+a.game{display:grid;gap:10px;align-content:center;justify-items:center;text-align:center;min-height:clamp(200px,42vh,380px);padding:24px;border-radius:26px;color:inherit;text-decoration:none;transition:transform .15s}
+a.game:focus,a.game:hover{outline:7px solid #ffe08a;outline-offset:6px;transform:scale(1.04);box-shadow:0 0 60px #ffe08a66}
+.sv{background:linear-gradient(160deg,#1636c4,#071451);box-shadow:inset 0 0 0 5px #ffc21a,0 18px 40px #0009}
+.cq{background:radial-gradient(90% 90% at 50% 40%,#164a78,#06182b);box-shadow:inset 0 0 0 5px #d9a441,0 18px 40px #0009}
+.sv b{font:400 clamp(30px,4vw,58px)/1 Bungee,sans-serif;color:#ffc21a;text-shadow:0 4px 0 #8a4f00}
+.cq b{font:900 clamp(30px,4vw,58px)/1 Cinzel,serif;color:#d9a441;text-shadow:0 4px 0 #5a3a08}
+.game span{font-size:clamp(16px,1.6vw,24px);opacity:.9;max-width:28ch}
+.ic{font:400 clamp(40px,6vw,80px)/1 Bungee,sans-serif}
+.hint{text-align:center;opacity:.7;font-size:clamp(14px,1.2vw,18px)}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>Game Night</h1>
+<div class="grid">
+ <a class="game sv" id="g1" href="survey.html"><div class="ic" style="color:#ffc21a">?!</div><b>Survey Showdown</b><span>Feud boards, trivia, top lists and Fast Money</span></a>
+ <a class="game cq" id="g2" href="conquest.html"><div class="ic" style="color:#e5484d">⚔</div><b>World Conquest</b><span>Two-player world domination with dice battles</span></a>
+</div>
+<div class="hint">Use the arrows to pick a game, then press OK.</div>
+</main>
+<script>
+{
+const g=[document.getElementById('g1'),document.getElementById('g2')];
+let last=null;try{last=localStorage.getItem('hub-last')}catch(e){}
+(g.find(x=>x.id===last)||g[0]).focus();
+g.forEach(x=>x.addEventListener('click',()=>{try{localStorage.setItem('hub-last',x.id)}catch(e){}}));
+document.addEventListener('keydown',e=>{const i=g.indexOf(document.activeElement);
+ if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();const n=e.key==='ArrowRight'||e.key==='ArrowDown'?1:-1;g[(i<0?0:(i+n+2)%2)].focus()}});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071451">
+<title>Survey Showdown controller</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow+Condensed:wght@600;800&display=swap" rel="stylesheet">
+<script src="peerjs.min.js"></script>
+<style>
+:root{color-scheme:dark;--gold:#ffc21a;--red:#e8262d}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{font:600 18px/1.3 "Barlow Condensed",system-ui,sans-serif;color:#f6f3ea;background:linear-gradient(#0a1c6e,#071451) fixed;padding:max(14px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom))}
+h1{font:400 30px/1 Bungee,sans-serif;color:var(--gold);margin:6px 0 14px;text-align:center}
+.card{background:#0007;border-radius:18px;padding:14px;display:grid;gap:12px;margin-bottom:12px}
+input{width:100%;min-height:54px;border-radius:12px;border:0;padding:8px 14px;font:700 20px "Barlow Condensed";background:#fff;color:#0a1450}
+button{font:800 19px/1.1 "Barlow Condensed";color:#fff;text-transform:uppercase;border:0;border-radius:14px;min-height:54px;padding:10px 14px;background:linear-gradient(#2a4ae0,#142ea8);box-shadow:0 4px 0 #091a66;width:100%}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #091a66}
+.gold{background:linear-gradient(#ffd75a,var(--gold) 50%,#c98a00);color:#2a1700;box-shadow:0 4px 0 #7a5200}
+.red{background:linear-gradient(#ff5a5f,var(--red));box-shadow:0 4px 0 #6d0509}
+.buzz{min-height:44vh;border-radius:50%;max-width:min(44vh,90vw);margin:6px auto;font:400 44px/1 Bungee,sans-serif}
+.top{display:flex;justify-content:space-between;gap:10px;font-size:16px;opacity:.9}
+.top b{color:var(--gold)}
+.q{font-weight:800;font-size:22px;text-align:center;text-wrap:balance}
+.status{text-align:center;font-size:18px}
+.note{text-align:center;color:#ffb3b6}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.row button{width:auto}
+.wait{text-align:center;opacity:.8;padding:20px}
+.flash{animation:fl .4s}@keyframes fl{from{background:#ffc21a55}}
+</style>
+</head>
+<body>
+<h1>Survey Showdown</h1>
+<div id="v"></div>
+<script>
+{
+const v=document.getElementById('v'),room=new URLSearchParams(location.search).get('r');
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,x)=>{try{localStorage.setItem(k,x)}catch(e){}}};
+let name=ls.get('ss-me')||'',conn=null,peer=null,state=null,joined=false,draft='';
+const el=(t,p={},...kids)=>{const e=document.createElement(t);Object.entries(p).forEach(([k,x])=>k==='on'?e.addEventListener('click',x):k==='cls'?e.className=x:e.setAttribute(k,x));kids.forEach(k=>e.append(k));return e};
+const vib=()=>{try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}};
+function send(m){if(conn&&conn.open){conn.send(m);vib()}}
+function joinView(msg){v.innerHTML='';const inp=el('input',{placeholder:'Your name',maxlength:'16',autocomplete:'off'});inp.value=name;
+ const go=el('button',{cls:'gold',on:()=>{name=inp.value.trim()||'Player';ls.set('ss-me',name);connect()}},'Join the game');
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter')go.click()});
+ v.append(el('div',{cls:'card'},msg?el('div',{cls:'note'},msg):'',inp,go));if(!room)v.innerHTML='<div class="card wait">Scan the QR code on the TV to join.</div>'}
+function connect(){v.innerHTML='<div class="card wait">Connecting to the TV…</div>';
+ if(!window.Peer){joinView('Could not load. Check your connection.');return}
+ if(!peer||peer.destroyed){peer=new Peer({debug:0});peer.on('error',e=>{if(!joined)joinView('Could not reach the TV. Is the game open on it? Make sure you are on Wi-Fi.')});}
+ const open=()=>{conn=peer.connect(room,{reliable:true});conn.on('open',()=>{joined=true;conn.send({t:'join',name})});conn.on('data',d=>{state=d;draw()});conn.on('close',()=>{joined=false;setTimeout(connect,1500)})};
+ if(peer.open)open();else peer.on('open',open)}
+function draw(){const s=state;if(!s)return;const me=s.you;v.innerHTML='';
+ v.append(el('div',{cls:'top'},el('span',{},'You: ',el('b',{},s.names[me]||name)),el('span',{},`${s.names[0]} ${s.scores[0]} · ${s.names[1]} ${s.scores[1]}`)));
+ const c=el('div',{cls:'card'});
+ if(s.q)c.append(el('div',{cls:'q'},s.q));
+ if(s.status)c.append(el('div',{cls:'status'},s.status));
+ if(s.note)c.append(el('div',{cls:'note'},s.note));
+ if(s.buzz)c.append(el('button',{cls:'buzz '+(me===0?'gold':'red'),on:()=>send({t:'buzz'})},'BUZZ'));
+ if(s.input){const myTurn=s.input.k!=='fm'||s.fmTurn==null||s.fmTurn===me;
+  if(s.input.k==='trivia'&&s.tAns&&s.tAns[me]){c.append(el('div',{cls:'status'},`Locked in: “${s.tAns[me]}”`))}
+  if(myTurn&&!(s.input.k==='trivia'&&s.tAns&&s.tAns[me])){const inp=el('input',{placeholder:s.input.ph,autocomplete:'off',autocapitalize:'off',enterkeyhint:'send'});inp.value=draft;inp.addEventListener('input',()=>draft=inp.value);
+   const sub=()=>{const x=inp.value.trim();if(!x)return;draft='';send({t:'text',v:x});inp.value=''};inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sub()}});
+   c.append(el('div',{cls:'row'},inp,el('button',{cls:'gold',on:sub},s.input.k==='fm'?'Next':'Send')));setTimeout(()=>{if(document.activeElement!==inp&&s.input.k!=='trivia')inp.focus({preventScroll:true})},50)}
+  else if(s.input.k==='fm')c.append(el('div',{cls:'status'},`${s.names[s.fmTurn]} is answering. No help!`))}
+ v.append(c);
+ const g=el('div',{cls:'grid'});(s.btns||[]).forEach(b=>g.append(el('button',{cls:b.g?'gold':b.r?'red':'',on:()=>send({t:'act',a:b.a,d:b.d})},b.l)));
+ if(s.btns&&s.btns.length)v.append(g);v.firstChild.classList.add('flash')}
+if(name&&room)connect();else joinView();
+}
+</script>
+</body>
+</html>
